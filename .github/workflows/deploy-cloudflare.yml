@@ -1,0 +1,45 @@
+name: Deploy Solomon's Porch to Cloudflare Workers
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Build the full-stack site
+        run: npm run build
+
+      - name: Name the standalone Worker
+        run: |
+          node --input-type=module -e '
+            import { readFileSync, writeFileSync } from "node:fs";
+            const path = "dist/server/wrangler.json";
+            const config = JSON.parse(readFileSync(path, "utf8"));
+            config.name = "solomons-porch";
+            config.workers_dev = true;
+            writeFileSync(path, JSON.stringify(config, null, 2) + "\n");
+          '
+
+      - name: Deploy test host
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy --config dist/server/wrangler.json
