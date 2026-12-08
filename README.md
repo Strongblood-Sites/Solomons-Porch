@@ -7,13 +7,62 @@ church directory is a larger example.
 ## Where to Start
 
 - `app/page.tsx` builds the home page.
+- `app/layout.tsx` wraps every page with the shared header, styles, and metadata.
+- `app/SiteHeader.tsx` contains navigation, the mobile menu, and the light/dark toggle.
 - `app/sermons/page.tsx` contains the saved sermon records shown even if YouTube is unavailable.
 - `app/sermons/SermonArchive.tsx` loads, combines, and sorts those records with YouTube’s results.
 - `app/api/youtube-feed/route.ts` reads YouTube’s Videos and Streams tabs and filters Shorts.
+- `app/api/youtube-live/route.ts` checks whether the church channel is live.
 - `app/directory/page.tsx` contains the church directory search and listing data.
 - `app/directory/InteractiveMap.tsx` draws the map and responds to marker clicks.
+- `app/directory/nameFormatting.ts` adjusts capitalization for display without changing stored names.
+- `app/directory/lwb-churches.json` is the large imported church list. JSON does not allow comments,
+  so its structure is explained here and in the directory code instead of inside the data file.
+- `app/resources/` and `app/team/` contain mostly static page content.
 - `app/globals.css` and `app/additions.css` style the site.
-- `app/directory/lwb-churches.json` contains imported directory listings.
+- `components/ui/` contains reusable UI building blocks; most are starter-library code, not directory logic.
+
+## A Quick Guide for Python and C++ Programmers
+
+The website uses TypeScript and React. TypeScript adds checks to JavaScript, and JSX is the
+HTML-like syntax used to describe what React should put on the page. You can read most files from
+top to bottom: imports first, helper functions and data next, then the page component's `return`.
+
+| In this project                           | Rough comparison                                                                                                   |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| A TypeScript `type`                       | A C++ `struct` describing fields; similar to Python type hints, but checked during the build.                      |
+| `{ name: "A", city: "B" }`                | A JavaScript object, roughly like a Python dictionary or a named C++ struct value.                                 |
+| `ChurchListing[]`                         | An array of records, similar to a Python list or `std::vector<ChurchListing>`.                                     |
+| `.map(...)`, `.filter(...)`, `.find(...)` | Transform, keep, or find array items; similar to Python comprehensions and C++ loops/algorithms.                   |
+| `useState(...)`                           | State that React watches; changing it schedules the page to redraw. Think of a member variable plus a render step. |
+| `useEffect(...)`                          | Work that runs after a page render, such as a network request; it can return cleanup code.                         |
+| `useMemo(...)`                            | A cached calculation that is repeated only when its input values change.                                           |
+| `useRef(...)`                             | A persistent handle or flag that can change without redrawing the page.                                            |
+| `async` / `await`                         | JavaScript's way to wait for network work, similar to Python `async` / `await`.                                    |
+| `<section>...</section>`                  | JSX markup. `{value}` inserts a JavaScript value into that markup.                                                 |
+
+### How Directory ZIP Search Works
+
+1. Typing changes the `query` state. A five-digit value is treated as a US ZIP; a Canadian postal
+   code has its own pattern.
+2. The entered code supplies the map center. Known codes use the small coordinate table; other
+   codes are looked up online. The visitor's device location does not replace a manually entered
+   code.
+3. The directory calculates each church's distance, sorts from closest to farthest, and uses the
+   closest three visible listings as map markers. The scrolling results can still show every
+   nearby church and any enabled VGR offices.
+4. Pressing Enter submits the same form as the Search button. The handler scrolls the page to the
+   map, then centers it on the ZIP or matching church.
+5. Clicking a church name selects that record and moves the map to its coordinates. The selected
+   church is added to the map marker set even if it was farther than the nearest three.
+
+### How the Map Works
+
+`app/directory/page.tsx` owns search, results, and selected-church state. It passes the map a list
+of marker records plus a separate focus request. `InteractiveMap.tsx` creates MapLibre once,
+turns records into clickable HTML markers, and calls `flyTo` when the focus request changes.
+Keeping those jobs separate is similar to passing data into a C++ class method: the directory
+chooses the data, and the map displays it.
 
 ### Run and Format the Code
 
@@ -71,8 +120,7 @@ export default async function Home() {
   const encodedFullName = requestHeaders.get("oai-authenticated-user-full-name");
   const fullName =
     encodedFullName &&
-    requestHeaders.get("oai-authenticated-user-full-name-encoding") ===
-      "percent-encoded-utf-8"
+    requestHeaders.get("oai-authenticated-user-full-name-encoding") === "percent-encoded-utf-8"
       ? decodeURIComponent(encodedFullName)
       : null;
 
