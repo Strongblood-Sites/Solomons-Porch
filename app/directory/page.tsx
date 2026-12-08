@@ -1595,16 +1595,10 @@ export default function Directory() {
   // Only the three closest visible listings become ZIP-search map markers,
   // keeping the map readable. The scrolling list can still show every nearby
   // church and enabled office. Add a farther selected record so it can be focused.
-  const mapEntries = useMemo(() => {
-    if (!isPostalCode || !postalOrigin) return visibleEntries;
-    const nearest = nearestPostalEntries.slice(0, 3);
-    const selected = selectedKey
-      ? visibleEntries.find((church) => listingKey(church) === selectedKey)
-      : null;
-    return selected && !nearest.some((church) => listingKey(church) === selectedKey)
-      ? [...nearest, selected]
-      : nearest;
-  }, [isPostalCode, nearestPostalEntries, postalOrigin, selectedKey, visibleEntries]);
+  // A ZIP search controls the camera and nearby result order, but it must not
+  // remove the rest of the directory from the map. Keep every visible listing
+  // as a marker so zooming out reveals other regions without clearing the query.
+  const mapEntries = visibleEntries;
 
   // The list and the map have separate jobs: the map shows the nearby three,
   // while ZIP results keep all listings within 50 miles (or the three closest
