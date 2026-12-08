@@ -14,7 +14,7 @@ type FeedVideo = {
 
 const headers = {
   "User-Agent":
-    "Mozilla/5.0 (compatible; SolomonsPorchSermonArchive/1.0; +https://solomons-porch.strongblood.chatgpt.site)",
+    "Mozilla/5.0 (compatible; SolomonsPorchSermonArchive/1.0; +https://solomonsporchchurch.com)",
 };
 
 function decodeXml(value: string) {
