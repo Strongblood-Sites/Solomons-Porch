@@ -4,7 +4,7 @@ const CHANNEL_ID = "UCRv0cynzjFgP-VIpN0n4yPA";
 
 const requestHeaders = {
   "User-Agent":
-    "Mozilla/5.0 (compatible; SolomonsPorchLiveStatus/1.0; +https://solomons-porch.strongblood.chatgpt.site)",
+    "Mozilla/5.0 (compatible; SolomonsPorchLiveStatus/1.0; +https://solomonsporchchurch.com)",
 };
 
 function decodeHtml(value: string) {
