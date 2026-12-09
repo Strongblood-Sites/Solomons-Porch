@@ -1691,7 +1691,24 @@ export default function Directory() {
     token: number;
     church?: ChurchListing;
   } | null>(null);
-  const visibleEntries = showOffices ? directoryEntries : allChurches;
+  // Load published records from D1. Keep the bundled snapshot as a fallback
+  // while the database is being provisioned or if it is temporarily unavailable.
+  const [liveEntries, setLiveEntries] = useState<ChurchListing[] | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/directory", { signal: controller.signal, cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const data = await response.json();
+        if (Array.isArray(data.entries)) setLiveEntries(data.entries);
+      })
+      .catch(() => { /* Retain the snapshot if the database cannot be reached. */ });
+    return () => controller.abort();
+  }, []);
+  const visibleEntries = useMemo(() => {
+    const entries = liveEntries ?? directoryEntries;
+    return showOffices ? entries : entries.filter((entry) => entry.kind !== "office");
+  }, [liveEntries, showOffices]);
 
   const searchTerm = query.trim();
   const normalizedPostalCode = searchTerm.toUpperCase().replace(/\s/g, "");
