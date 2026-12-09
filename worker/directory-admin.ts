@@ -1,0 +1,58 @@
+// Fixed admin UI served by the Worker only after Access JWT verification.
+export const adminHtml = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Solomon’s Porch | Administration</title>
+<style>
+:root{color-scheme:light dark;font-family:system-ui,sans-serif;background:Canvas;color:CanvasText}*{box-sizing:border-box}body{margin:0}header,main{max-width:1100px;margin:auto;padding:20px}header{border-bottom:1px solid #8885;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}h1,h2{margin:0 0 12px}a{color:LinkText}button,input,textarea,select{font:inherit;border:1px solid #8888;border-radius:7px;padding:10px;background:Field;color:FieldText}button{cursor:pointer}button.primary{background:#235e82;color:white}button:disabled{opacity:.6}label{display:flex;flex-direction:column;gap:5px;font-size:14px}form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:13px;padding:18px;border:1px solid #8885;border-radius:12px;margin:15px 0}form h2,.wide{grid-column:1/-1}.actions{display:flex;flex-wrap:wrap;gap:8px}.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.toolbar input{flex:1;min-width:180px}table{width:100%;border-collapse:collapse}th,td{padding:10px;text-align:left;border-bottom:1px solid #8885;vertical-align:top}.table-wrap{overflow:auto}#message{white-space:pre-wrap;min-height:1.5em}#message.error{color:#dc2626}small{opacity:.8}textarea{resize:vertical}
+</style></head><body>
+<header><div><h1>Solomon’s Porch</h1><small>Private site administration</small></div><div class="actions"><a href="/directory">Public directory</a><a href="/cdn-cgi/access/logout">Sign out</a></div></header>
+<main><h2>Church directory</h2><p>Add, edit or unpublish churches and VGR offices. Changes are stored in D1.</p><div id="message" role="status" aria-live="polite"></div>
+<div class="toolbar"><input id="search" type="search" placeholder="Filter by church, location, pastor or source" aria-label="Filter directory"><button type="button" id="new" class="primary">Add record</button><button type="button" id="export">Export CSV</button></div>
+<form id="editor" hidden style="display:none"><h2 id="editorTitle">New listing</h2>
+<label>Type<select name="kind"><option value="church">Church</option><option value="office">VGR office</option></select></label>
+<label>Name<input name="name" required></label><label>City<input name="city" required></label><label>State / province<input name="state"></label><label>Country<input name="country" required></label><label>Postal code<input name="postal_code"></label><label class="wide">Street address<input name="address"></label>
+<label>Latitude<input name="latitude" type="number" min="-90" max="90" step="any" required></label><label>Longitude<input name="longitude" type="number" min="-180" max="180" step="any" required></label>
+<p class="wide"><small>Find the address on a map, then copy its latitude and longitude. Verify the location before publishing.</small></p>
+<label>Verification status<input name="status" required value="Third-party directory listing"></label><label>Website<input name="website" placeholder="https://"></label><label>Pastor<input name="pastor"></label><label>Assistant pastor<input name="assistant_pastor"></label><label>Associate minister<input name="associate_minister"></label><label>Contact person<input name="contact"></label><label>Email<input name="email" type="text"></label><label>Phone numbers (one per line)<textarea name="phones_json"></textarea></label><label class="wide">Service times (one per line)<textarea name="services_json"></textarea></label><label>Source name<input name="source_name"></label><label>Source hyperlink<input name="source_url" placeholder="https://"></label><label>Visibility<select name="is_published"><option value="1">Published</option><option value="0">Draft / unpublished</option></select></label>
+<div class="actions wide"><button type="submit" class="primary" id="save">Save record</button><button type="button" id="cancel">Cancel</button></div></form>
+<p id="count"></p><div class="table-wrap"><table><thead><tr><th>Listing</th><th>Location</th><th>Visibility</th><th>Action</th></tr></thead><tbody id="rows"></tbody></table></div></main>
+<script src="/admin/directory.js" defer></script></body></html>`;
+
+// User-supplied strings never become HTML; textContent and input.value are used.
+export const adminScript = `
+"use strict";
+const $=id=>document.getElementById(id);
+let records=[],editing=null;
+const editor=$("editor"),fields=["kind","name","city","state","country","postal_code","address","latitude","longitude","status","website","pastor","assistant_pastor","associate_minister","contact","phones_json","email","services_json","source_name","source_url","is_published"];
+function message(s,error=false){$("message").textContent=s;$("message").className=error?"error":"";}
+async function load(){
+ const r=await fetch("/admin/api/directory",{cache:"no-store"});
+ const data=await r.json();if(!r.ok)throw Error(data.error||"Could not load directory");
+ records=data.entries;render();
+}
+function render(){
+ const query=$("search").value.toLowerCase().trim();const matches=records.filter(r=>[r.name,r.city,r.state,r.country,r.pastor,r.contact,r.source_name].join(" ").toLowerCase().includes(query));
+ $("count").textContent=matches.length+" of "+records.length+" records";$("rows").replaceChildren();
+ for(const r of matches){const tr=document.createElement("tr");
+ for(const s of [r.name,[r.city,r.state,r.country].filter(Boolean).join(", "),r.is_published?"Published":"Draft"]){const td=document.createElement("td");td.textContent=s;tr.append(td);}
+ const td=document.createElement("td"),b=document.createElement("button");b.textContent="Edit";b.addEventListener("click",()=>open(r));td.append(b);tr.append(td);$("rows").append(tr);}
+}
+function open(r){editing=r?.id??null;editor.reset();for(const k of fields){if(!r)continue;const v=r[k];editor.elements.namedItem(k).value=Array.isArray(v)?v.join("\\n"):v??"";} $("editorTitle").textContent=r?"Edit listing #"+r.id:"New listing";editor.hidden=false;editor.style.display="grid";editor.scrollIntoView({behavior:"smooth"});editor.elements.namedItem("name").focus();}
+function close(){editor.hidden=true;editor.style.display="none";editing=null;}
+$("new").addEventListener("click",()=>open(null));$("cancel").addEventListener("click",close);$("search").addEventListener("input",render);
+editor.addEventListener("submit",async e=>{
+ e.preventDefault();$("save").disabled=true;message("Saving…");
+ try{const input={};if(editing!==null)input.id=editing;
+ for(const k of fields){const v=editor.elements.namedItem(k).value;input[k]=k==="phones_json"||k==="services_json"?v.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean):k==="is_published"?Number(v):v;}
+ const res=await fetch("/admin/api/directory",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(input)});
+ const d=await res.json();if(!res.ok)throw Error(d.error||"Save failed");close();message("Saved record #"+d.id+".");await load();
+ }catch(e){message(e.message,true);}finally{$("save").disabled=false;}
+});
+$("export").addEventListener("click",()=>{
+ const cols=["id",...fields,"created_at","updated_at"];
+ // Prefix potentially executable spreadsheet formulas with an apostrophe.
+ const cell=x=>{let s=Array.isArray(x)?x.join("; "):String(x??"");if(/^[\\s]*[=+@-]/.test(s)&&typeof x!=="number")s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
+ const csv=[cols.map(cell).join(","),...records.map(r=>cols.map(k=>cell(r[k])).join(","))].join("\\r\\n");
+ const url=URL.createObjectURL(new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="solomons-porch-directory.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});load().catch(e=>message(e.message,true));
+`;
