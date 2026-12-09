@@ -8,6 +8,8 @@ import { sites } from "./build/sites-vite-plugin";
 const SITE_CREATOR_PLACEHOLDER_DATABASE_ID = "00000000-0000-4000-8000-000000000000";
 
 const { d1, r2 } = hostingConfig;
+// Real D1 UUID supplied by Cloudflare Workers Builds, never a guessed UUID.
+const directoryDatabaseId = process.env.DIRECTORY_D1_DATABASE_ID;
 
 // macOS Seatbelt blocks FSEvents, so Codex previews need polling for HMR.
 const isCodexSeatbeltSandbox = process.env.CODEX_SANDBOX === "seatbelt";
@@ -15,7 +17,10 @@ const isCodexSeatbeltSandbox = process.env.CODEX_SANDBOX === "seatbelt";
 const localBindingConfig = {
   main: "./worker/index.ts",
   compatibility_flags: ["nodejs_compat"],
-  d1_databases: d1
+  keep_vars: true,
+  d1_databases: directoryDatabaseId
+    ? [{ binding: "DB", database_name: "solomons-porch-db", database_id: directoryDatabaseId }]
+    : d1
     ? [
         {
           binding: d1,
