@@ -27,6 +27,7 @@ type ChurchListing = {
   email?: string;
   services: string[];
   source?: string;
+  sourceUrl?: string;
 };
 // Curated listings are maintained here so their details can be edited directly.
 // Each object is one record, like a dictionary in a Python list or a C++ struct
@@ -365,6 +366,208 @@ const churches: ChurchListing[] = [
     services: [],
   },
   {
+    "name": "Chiesa di Somma Lombardo",
+    "city": "Somma Lombardo",
+    "state": "Varese",
+    "country": "Italy",
+    "zip": "21019",
+    "address": "Via G. Cardano, 9082",
+    "lat": 45.6827,
+    "lng": 8.7068,
+    "status": "Third-party directory listing",
+    "website": "https://www.gianfrancomior.org/",
+    "contact": "Gianfranco Mior (confirm published street number before visiting)",
+    "services": [
+      "Sunday · 10:00 AM",
+      "Midweek · In homes"
+    ],
+    "source": "Branham.it (approximate city-level map pin; confirm details before visiting)",
+    "sourceUrl": "https://www.branham.it/joomla/index.php?Itemid=156&id=162&option=com_content&task=view"
+  },
+  {
+    "name": "Comunità Cristiana Missaglia",
+    "city": "Missaglia",
+    "state": "Lecco",
+    "country": "Italy",
+    "zip": "23873",
+    "address": "Via San Bartolomeo, 38",
+    "lat": 45.7092,
+    "lng": 9.336,
+    "status": "Third-party directory listing",
+    "website": "https://www.branham.it/joomla/index.php?Itemid=156&id=162&option=com_content&task=view",
+    "contact": "Antonio Covino",
+    "phones": [
+      "+39 349 221 8319"
+    ],
+    "services": [
+      "Sunday · 10:00 AM"
+    ],
+    "source": "Branham.it (approximate city-level map pin; confirm details before visiting)",
+    "sourceUrl": "https://www.branham.it/joomla/index.php?Itemid=156&id=162&option=com_content&task=view"
+  },
+  {
+    "name": "Gospel Tabernacle Milan",
+    "city": "Milano",
+    "state": "Milan",
+    "country": "Italy",
+    "zip": "20124",
+    "address": "Via Benedetto Marcello, 83",
+    "lat": 45.4654,
+    "lng": 9.1859,
+    "status": "Third-party directory listing",
+    "website": "https://www.branham.it/joomla/index.php?Itemid=156&id=162&option=com_content&task=view",
+    "contact": "Benoit",
+    "services": [
+      "Sunday · 2:30 PM"
+    ],
+    "source": "Branham.it (approximate city-level map pin; confirm details before visiting)",
+    "sourceUrl": "https://www.branham.it/joomla/index.php?Itemid=156&id=162&option=com_content&task=view"
+  },
+  {
+    "name": "Chiesa Messaggio Milano",
+    "city": "Bresso",
+    "state": "Milan",
+    "country": "Italy",
+    "zip": "20091",
+    "address": "Via Don Carlo Gnocchi, 25",
+    "lat": 45.5391,
+    "lng": 9.1904,
+    "status": "Third-party directory listing",
+    "website": "https://www.branham.it/joomla/index.php?Itemid=156&id=162&option=com_content&task=view",
+    "contact": "Samuel Tankio",
+    "services": [
+      "Sunday · 10:00 AM"
+    ],
+    "source": "Branham.it (approximate city-level map pin; confirm details before visiting)",
+    "sourceUrl": "https://www.branham.it/joomla/index.php?Itemid=156&id=162&option=com_content&task=view"
+  },
+  {
+    "name": "Tabernacolo del Messaggio della Fine del Tempo",
+    "city": "San Martino Buon Albergo",
+    "state": "Verona",
+    "country": "Italy",
+    "zip": "37036",
+    "address": "Viale del Lavoro 17/A",
+    "lat": 45.4232,
+    "lng": 11.0943,
+    "status": "Third-party directory listing",
+    "website": "https://www.branham.it/joomla/index.php?Itemid=156&id=162&option=com_content&task=view",
+    "contact": "Michael",
+    "phones": [
+      "+39 345 231 5405"
+    ],
+    "services": [
+      "Sunday · 9:30 AM"
+    ],
+    "source": "Branham.it (approximate city-level map pin; confirm details before visiting)",
+    "sourceUrl": "https://www.branham.it/joomla/index.php?Itemid=156&id=162&option=com_content&task=view"
+  },
+  {
+    "name": "Chiesa Il Tabernacolo della Grande Aquila",
+    "city": "Arquata Scrivia",
+    "state": "Alessandria",
+    "country": "Italy",
+    "zip": "15061",
+    "address": "Via Cavour 27",
+    "lat": 44.6879,
+    "lng": 8.8853,
+    "status": "Third-party directory listing",
+    "website": "https://www.branham.it/joomla/index.php?Itemid=156&id=162&option=com_content&task=view",
+    "contact": "Roberto Romeo",
+    "phones": [
+      "+39 366 525 0688"
+    ],
+    "services": [
+      "Sunday · 10:00 AM"
+    ],
+    "source": "Branham.it (approximate city-level map pin; confirm details before visiting)",
+    "sourceUrl": "https://www.branham.it/joomla/index.php?Itemid=156&id=162&option=com_content&task=view"
+  },
+  {
+    "name": "Il Messaggio di Dio",
+    "city": "Mentana",
+    "state": "Rome",
+    "country": "Italy",
+    "zip": "00013",
+    "address": "Via della Mattonata, 17",
+    "lat": 42.0324,
+    "lng": 12.6424,
+    "status": "Third-party directory listing",
+    "website": "https://www.branham.it/joomla/index.php?Itemid=156&id=162&option=com_content&task=view",
+    "contact": "Antonio D'Aloisio",
+    "services": [
+      "Sunday · 10:00 AM"
+    ],
+    "source": "Branham.it (approximate city-level map pin; confirm details before visiting)",
+    "sourceUrl": "https://www.branham.it/joomla/index.php?Itemid=156&id=162&option=com_content&task=view"
+  },
+  {
+    "name": "Chiesa Cristiana Maranatha",
+    "city": "Randazzo",
+    "state": "Catania",
+    "country": "Italy",
+    "zip": "95036",
+    "address": "Piazza San Giorgio, 2",
+    "lat": 37.8774,
+    "lng": 14.9501,
+    "status": "Third-party directory listing",
+    "website": "https://www.branham.it/joomla/index.php?Itemid=156&id=162&option=com_content&task=view",
+    "contact": "Roberto Torre",
+    "phones": [
+      "+39 334 544 9664"
+    ],
+    "services": [
+      "Last Sunday of the month · 5:00 PM",
+      "Saturday · 5:00 PM"
+    ],
+    "source": "Branham.it (approximate city-level map pin; confirm details before visiting)",
+    "sourceUrl": "https://www.branham.it/joomla/index.php?Itemid=156&id=162&option=com_content&task=view"
+  },
+  {
+    "name": "Missione Cristiana",
+    "city": "Monreale",
+    "state": "Palermo",
+    "country": "Italy",
+    "zip": "90046",
+    "address": "Via Duca degli Abruzzi, 74",
+    "lat": 38.0815,
+    "lng": 13.289,
+    "status": "Third-party directory listing",
+    "website": "https://www.branham.it/joomla/index.php?Itemid=156&id=162&option=com_content&task=view",
+    "contact": "Pietro Casamento",
+    "phones": [
+      "+39 349 060 4230"
+    ],
+    "services": [
+      "Sunday · 10:30 AM",
+      "Wednesday · 6:00 PM"
+    ],
+    "source": "Branham.it (approximate city-level map pin; confirm details before visiting)",
+    "sourceUrl": "https://www.branham.it/joomla/index.php?Itemid=156&id=162&option=com_content&task=view"
+  },
+  {
+    "name": "Chiesa di Gesù Cristo",
+    "city": "Palermo",
+    "state": "Palermo",
+    "country": "Italy",
+    "zip": "90127",
+    "address": "Piazza Durante, 19–20–21",
+    "lat": 38.1157,
+    "lng": 13.3613,
+    "status": "Third-party directory listing",
+    "website": "https://www.branham.it/joomla/index.php?Itemid=156&id=162&option=com_content&task=view",
+    "contact": "Pietro Zanca",
+    "phones": [
+      "+39 346 688 4146"
+    ],
+    "services": [
+      "Sunday · 10:30 AM",
+      "Friday · 6:00 PM"
+    ],
+    "source": "Branham.it (approximate city-level map pin; confirm details before visiting)",
+    "sourceUrl": "https://www.branham.it/joomla/index.php?Itemid=156&id=162&option=com_content&task=view"
+  },
+  {
     name: "Tabernacolo di Roma",
     city: "Guidonia Montecelio",
     state: "Rome",
@@ -377,6 +580,8 @@ const churches: ChurchListing[] = [
     website: "https://www.tabernacolodiroma.com/",
     email: "contattaci@tabernacolodiroma.com",
     services: ["Sunday · 10:00 AM", "Thursday · 7:00 PM"],
+    source: "Branham.it (additional directory reference)",
+    sourceUrl: "https://www.branham.it/joomla/index.php?Itemid=156&id=162&option=com_content&task=view",
   },
   {
     name: "Bethel Tabernacle",
@@ -1897,7 +2102,7 @@ export default function Directory() {
                   <p className="directory-source">
                     Source:{" "}
                     <a
-                      href="https://www.livingwordbroadcast.org/LWBChurchDirectory/"
+                      href={c.sourceUrl ?? "https://www.livingwordbroadcast.org/LWBChurchDirectory/"}
                       target="_blank"
                       rel="noreferrer"
                     >
