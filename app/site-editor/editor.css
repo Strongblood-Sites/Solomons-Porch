@@ -1,0 +1,92 @@
+.site-editor-bar {
+  position: sticky;
+  top: 0;
+  z-index: 150;
+  padding: 0.65rem max(1rem, calc((100% - 77rem) / 2));
+  color: #fff8ea;
+  background: #243e33;
+  border-bottom: 2px solid #d7a94b;
+  font: 500 0.875rem / 1.4 system-ui, sans-serif;
+}
+
+.site-editor-tools,
+.site-editor-actions,
+.site-editor-page {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.site-editor-tools > strong {
+  font-size: 1rem;
+}
+
+.site-editor-bar a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.site-editor-bar select,
+.site-editor-bar button {
+  min-height: 2.4rem;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid #c7d4ca;
+  border-radius: 0.35rem;
+  background: #365447;
+  color: #fff8ea;
+  font: inherit;
+}
+
+.site-editor-bar button:not(:disabled),
+.site-editor-bar select {
+  cursor: pointer;
+}
+
+.site-editor-bar .site-editor-publish {
+  background: #d7a94b;
+  border-color: #d7a94b;
+  color: #17251f;
+}
+
+.site-editor-bar button:disabled {
+  opacity: 0.55;
+}
+
+.site-editor-bar p {
+  margin: 0.35rem 0 0;
+  font-size: 0.8125rem;
+}
+
+.site-editor-bar .site-editor-error {
+  color: #ffd4ac;
+}
+
+.site-editor-text {
+  padding-inline: 0.12em;
+  border-radius: 0.12em;
+  outline: 1px dashed currentColor;
+  outline-offset: 0.1em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: text;
+  text-transform: none;
+}
+
+.site-editor-text:focus {
+  outline: 2px solid currentColor;
+}
+
+.site-editor-text:empty {
+  display: inline-block;
+  min-width: 1em;
+  min-height: 1em;
+}
+
+.site-editor-record {
+  display: inline-block;
+  margin-block: 0.35rem;
+  font-weight: 700;
+  text-decoration: underline;
+}

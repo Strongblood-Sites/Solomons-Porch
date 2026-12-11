@@ -1,3 +1,4 @@
+import { EditableText } from "./site-editor/SiteContent";
 import { BookOpen, CalendarDays, Clock3, Info, MapPin, Mic2, Search } from "lucide-react";
 import YouTubeRibbon from "./YouTubeRibbon";
 
@@ -27,12 +28,9 @@ export default function Home() {
       <YouTubeRibbon />
       <section className="hero" id="top">
         <div className="hero-copy">
-          <p className="eyebrow">A Bible-believing church serving the Inland Northwest, USA</p>
-          <h1>Solomon&apos;s Porch</h1>
-          <p className="hero-lede">
-            Come join us as we gather for singing, good old-fashioned Gospel preaching, and prayer.
-            Visitors welcome.
-          </p>
+          <p className="eyebrow"><EditableText field="home.eyebrow" /></p>
+          <h1><EditableText field="home.title" /></h1>
+          <p className="hero-lede"><EditableText field="home.intro" /></p>
           <div className="hero-actions">
             <a className="button button-gold" href="#visit">
               Join us Sunday
@@ -48,112 +46,82 @@ export default function Home() {
           </div>
           <div className="service-row">
             <div>
-              <strong>Sunday Service</strong>
-              <span>Every Sunday</span>
+              <strong><EditableText field="services.sundayName" /></strong>
+              <span><EditableText field="home.everySunday" /></span>
             </div>
-            <time>11:00 AM</time>
+            <time><EditableText field="services.sundayTime" /></time>
           </div>
           <div className="service-row">
             <div>
-              <strong>Tape Service</strong>
-              <span>Every Wednesday</span>
+              <strong><EditableText field="services.wednesdayName" /></strong>
+              <span><EditableText field="home.everyWednesday" /></span>
             </div>
-            <time>6:30 PM</time>
+            <time><EditableText field="services.wednesdayTime" /></time>
           </div>
           <div className="service-location">
             <MapPin size={17} /> Inland Northwest, USA
             <br />
-            <span>For location details, call or text </span>
+            <span><EditableText field="home.locationPrompt" />{" "}</span>
             <a href="tel:+12089200990">208-920-0990</a>
           </div>
         </aside>
       </section>
       <section className="scripture-band" aria-label="Scripture">
-        <span>
-          “And they continued stedfastly in the apostles&apos; doctrine and fellowship...”
-        </span>
-        <cite>Acts 2:42 · KJV</cite>
+        <span><EditableText field="home.scripture" /></span>
+        <cite><EditableText field="home.scriptureReference" /></cite>
       </section>
       <section className="split-section about-section" id="about">
         <div>
-          <p className="section-number">01 · About us</p>
+          <p className="section-number"><EditableText field="home.aboutLabel" /></p>
           <blockquote>
-            “And by the hands of the apostles were many signs and wonders wrought among the people;
-            (and they were all with one accord in Solomon&apos;s porch.”<cite>Acts 5:12</cite>
+            <EditableText field="home.aboutScripture" /><cite><EditableText field="home.aboutReference" /></cite>
           </blockquote>
         </div>
         <div className="prose about-prose">
+          <p><EditableText field="home.beliefsChurch" /></p>
+          <p><EditableText field="home.beliefsScripture" /></p>
+          <p><EditableText field="home.beliefsFaith" /></p>
+          <p><EditableText field="home.beliefsMessage" /></p>
           <p>
-            Solomon’s Porch is a non-denominational Christian church. We have no creed but Christ,
-            no law but Love, and no book but the Bible (Proverbs 30:6, Revelation 22:18-19).
-          </p>
-          <p>
-            We believe that the Word of God is the Absolute and that “All scripture is given by
-            inspiration of God, and is profitable for doctrine, for reproof, for correction, for
-            instruction in righteousness:” (2 Timothy 3:16).
-          </p>
-          <p>
-            We believe in the Apostolic “Faith which was once delivered unto the saints” (Jude 3) as
-            the Word of God is unchanging (Malachi 3:6, Hebrews 13:8, John 1:1, 14, Galatians 1:6-9,
-            1 Timothy 1:3).
-          </p>
-          <p>
-            We believe that we are in the End Times, and God is preparing a Bride for the Rapture
-            (Matthew 25:1-13, 2 Corinthians 11:2, Revelation 21:2, Joel 2:16, 2 John 1:1) via the
-            Message given by William Branham. His Message was simple: return to the Word of God; if
-            it doesn’t line up with the Word, leave it alone. The Message’s purpose is to restore
-            the original Church Doctrine according to the Bible (Malachi 4:5-6, Revelation 10:7)
-          </p>
-          <p>
-            For more information about William Branham and his Message,{" "}
+            <EditableText field="home.resourcesLead" />{" "}
             <a href="/resources">click here</a>.
           </p>
         </div>
       </section>
       <section className="services-section" id="services">
-        <p className="section-number light">02 · Gather with us</p>
+        <p className="section-number light"><EditableText field="home.servicesLabel" /></p>
         <div className="section-heading-row">
           <h2>
-            Two services.
-            <br />
-            One foundation.
+            <EditableText field="home.servicesTitle" />
           </h2>
-          <p>
-            Both gatherings are open to visitors. Come as you are, bring your Bible, and worship
-            with us.
-          </p>
+          <p><EditableText field="home.servicesIntro" /></p>
         </div>
         <div className="service-grid">
           <article>
             <span className="service-icon">
               <BookOpen />
             </span>
-            <p>Sunday · 11:00 AM</p>
-            <h3>Sunday Service</h3>
-            <p>Congregational worship, prayer, and preaching from the Word of God.</p>
+            <p>Sunday ·{" "}<EditableText field="services.sundayTime" /></p>
+            <h3><EditableText field="services.sundayName" /></h3>
+            <p><EditableText field="home.sundayDescription" /></p>
           </article>
           <article>
             <span className="service-icon">
               <Mic2 />
             </span>
-            <p>Wednesday · 6:30 PM</p>
-            <h3>Tape Service</h3>
-            <p>We gather to hear a recorded sermon from the ministry of William Branham.</p>
+            <p>Wednesday ·{" "}<EditableText field="services.wednesdayTime" /></p>
+            <h3><EditableText field="services.wednesdayName" /></h3>
+            <p><EditableText field="home.wednesdayDescription" /></p>
           </article>
         </div>
       </section>
       <section className="leadership" id="leadership">
         <div>
-          <p className="section-number">03 · Ministry</p>
+          <p className="section-number"><EditableText field="home.ministryLabel" /></p>
           <h2>
-            Serving the
-            <br />
-            congregation.
+            <EditableText field="home.ministryTitle" />
           </h2>
-          <p>
-            We do not currently have a pastor. Our regular services are led by two ministers who
-            serve the local fellowship.
-          </p>
+          <p><EditableText field="home.ministryIntro" /></p>
           <a className="inline-arrow" href="/team">
             Meet our team →
           </a>
@@ -162,14 +130,14 @@ export default function Home() {
           <a href="/team/eagle-wohali">
             <span>EW</span>
             <div>
-              <h3>Eagle Wohali Jr.</h3>
+              <h3><EditableText field="team.eagleName" /></h3>
               <p>Minister · View profile →</p>
             </div>
           </a>
           <a href="/team/job-wohali">
             <span>JW</span>
             <div>
-              <h3>Job Wohali</h3>
+              <h3><EditableText field="team.jobName" /></h3>
               <p>Minister · View profile →</p>
             </div>
           </a>
@@ -182,16 +150,11 @@ export default function Home() {
           <b></b>
         </div>
         <div>
-          <p className="section-number light">Message church directory</p>
+          <p className="section-number light"><EditableText field="home.directoryLabel" /></p>
           <h2>
-            Find fellowship,
-            <br />
-            wherever you are.
+            <EditableText field="home.directoryTitle" />
           </h2>
-          <p>
-            Search by ZIP code or church name, or explore by region. Listings include location,
-            contact, and service information when available.
-          </p>
+          <p><EditableText field="home.directoryIntro" /></p>
           <a className="button button-gold" href="/directory">
             Explore the directory
           </a>
@@ -199,35 +162,33 @@ export default function Home() {
         <div className="trust-note">
           <Info />
           <p>
-            <strong>Directory notice</strong>
-            <br />A church’s presence in this directory is informational, not an endorsement.
+            <strong><EditableText field="home.directoryNoticeTitle" /></strong>
+            <br /><EditableText field="home.directoryNotice" />
           </p>
         </div>
       </section>
       <section className="visit" id="visit">
         <div>
-          <p className="section-number">04 · Visit</p>
+          <p className="section-number"><EditableText field="home.visitLabel" /></p>
           <h2>
-            We would be glad
-            <br />
-            to worship with you.
+            <EditableText field="home.visitTitle" />
           </h2>
         </div>
         <div className="visit-details">
           <p>
             <Clock3 />
             <span>
-              <strong>Sunday Service</strong>
+              <strong><EditableText field="services.sundayName" /></strong>
               <br />
-              11:00 AM every Sunday
+              <EditableText field="services.sundayTime" />{" "}every Sunday
             </span>
           </p>
           <p>
             <Mic2 />
             <span>
-              <strong>Tape Service</strong>
+              <strong><EditableText field="services.wednesdayName" /></strong>
               <br />
-              6:30 PM every Wednesday
+              <EditableText field="services.wednesdayTime" />{" "}every Wednesday
             </span>
           </p>
           <p>
@@ -256,9 +217,9 @@ export default function Home() {
           <a href="tel:+12089200990">Call or text 208-920-0990 for location details</a>
         </p>
         <p>
-          Sunday 11:00 AM
+          Sunday{" "}<EditableText field="services.sundayTime" />
           <br />
-          Wednesday 6:30 PM
+          Wednesday{" "}<EditableText field="services.wednesdayTime" />
         </p>
       </footer>
     </main>

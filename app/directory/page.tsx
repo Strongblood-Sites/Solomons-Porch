@@ -1,4 +1,5 @@
 "use client";
+import { EditableText, useSiteEditMode } from "../site-editor/SiteContent";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Building2, Church, MapPin, Search } from "lucide-react";
 import InteractiveMap from "./InteractiveMap";
@@ -8,6 +9,7 @@ import lwbChurchesRaw from "./lwb-churches.json";
 // One object represents one church or office. In C++ terms this is similar to
 // a struct; TypeScript checks that each record has the required fields.
 type ChurchListing = {
+  id?: number;
   name: string;
   city: string;
   state: string;
@@ -1671,6 +1673,7 @@ function listingKey(church: ChurchListing) {
 }
 
 export default function Directory() {
+  const editing = useSiteEditMode();
   // React state is the component's changing data. Updating it asks React to
   // redraw the page, a little like changing a member and calling render in C++.
   const [query, setQuery] = useState("");
@@ -1902,13 +1905,9 @@ export default function Directory() {
         </a>
       </header>
       <section className="directory-hero">
-        <p className="eyebrow">Message church directory</p>
-        <h1>Find a fellowship.</h1>
-        <p>
-          Enter a ZIP or Canadian postal code to see every church within 50 miles—or, when there are
-          fewer, the three closest churches regardless of distance. You can also search by church,
-          pastor, or contact name.
-        </p>
+        <p className="eyebrow"><EditableText field="directory.eyebrow" /></p>
+        <h1><EditableText field="directory.title" /></h1>
+        <p><EditableText field="directory.searchIntro" /></p>
         <p className="directory-postal-attribution">
           Postal coordinates from <a href="https://www.geonames.org/">GeoNames</a> via{" "}
           <a href="https://www.zippopotam.us/">Zippopotam.us</a>.
@@ -1934,31 +1933,22 @@ export default function Directory() {
       </section>
       <section className="directory-intro">
         <div className="directory-intro-copy">
-          <p className="section-number">About this directory</p>
+          <p className="section-number"><EditableText field="directory.aboutLabel" /></p>
         </div>
         <div className="directory-intro-prose">
           <p>
-            We are not a denomination and have no organization, headquarters, or governing bodies
-            other than our local church. However, there are thousands of churches worldwide that
-            have been blessed by this <a href="/resources">Message</a> and believe this Truth: Jesus
-            is coming back soon, and His Bride has made herself ready, believing the same Word the
-            apostles believed and baptized with the same Spirit they had.
+            <EditableText field="directory.aboutLead" />{" "}<a href="/resources">Message</a>{" "}<EditableText field="directory.aboutEnd" />
           </p>
+          <p><EditableText field="directory.aboutNotice" /></p>
           <p>
-            This directory was created so believers can locate churches that claim this Message, no
-            matter where they live or travel. A church&apos;s presence in this directory does not
-            indicate our support for its doctrine or teaching, but merely that it claims the same
-            Message as we do.
-          </p>
-          <p>
-            <strong>We hope this directory will be a blessing to you!</strong>
+            <strong><EditableText field="directory.blessing" /></strong>
           </p>
         </div>
         <aside className="directory-contact">
           <Church />
           <div>
-            <span>Your church not listed?</span>
-            <strong>Contact Job Wohali</strong>
+            <span><EditableText field="directory.contactPrompt" /></span>
+            <strong><EditableText field="directory.contactTitle" /></strong>
             <a href="tel:+12089200990">Call or text · 208-920-0990</a>
           </div>
         </aside>
@@ -1967,8 +1957,8 @@ export default function Directory() {
         <div>
           <Building2 />
           <span>
-            <strong>Voice of God Recordings offices</strong>
-            <small>Show regional VGR contact offices alongside churches.</small>
+            <strong><EditableText field="directory.officesTitle" /></strong>
+            <small><EditableText field="directory.officesDescription" /></small>
           </span>
         </div>
         <button
@@ -2126,6 +2116,11 @@ export default function Directory() {
                       {c.source}
                     </a>
                   </p>
+                )}
+                {editing && c.id && (
+                  <a className="site-editor-record" href={`/admin?listing=${c.id}`}>
+                    Edit listing<span className="sr-only"> for {formatChurchName(c.name)}</span>
+                  </a>
                 )}
                 <div className="result-footer">
                   <span>

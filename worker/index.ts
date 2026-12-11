@@ -9,6 +9,7 @@ import {
 } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
 import { directoryRequest } from "./directory-api";
+import { siteContentRequest, withPublishedSiteContent } from "./site-content";
 
 interface Env {
   // Bindings are services connected by the hosting platform, not normal files.
@@ -42,6 +43,9 @@ const worker = {
     // Route optimized-image requests through Cloudflare's image service; send
     // every other URL to the regular Vinext page/router handler.
     const url = new URL(request.url);
+    const contentResponse = await siteContentRequest(request, env);
+    if (contentResponse) return contentResponse;
+
     const directoryResponse = await directoryRequest(request, env);
     if (directoryResponse) return directoryResponse;
 
@@ -62,7 +66,7 @@ const worker = {
       );
     }
 
-    return handler.fetch(request, env, ctx);
+    return handler.fetch(await withPublishedSiteContent(request, env.DB), env, ctx);
   },
 };
 

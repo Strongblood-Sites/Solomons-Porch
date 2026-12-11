@@ -1,3 +1,4 @@
+import { EditableText } from "../site-editor/SiteContent";
 import {
   ArrowLeft,
   BookOpenText,
@@ -24,12 +25,9 @@ export default function Resources() {
         </a>
       </header>
       <section className="inner-hero resources-hero">
-        <p className="eyebrow">Study & listen</p>
-        <h1>Resources</h1>
-        <p>
-          Helpful places to read, search, and study the Message. More resources will be added here
-          as they become available.
-        </p>
+        <p className="eyebrow"><EditableText field="resources.eyebrow" /></p>
+        <h1><EditableText field="resources.title" /></h1>
+        <p><EditableText field="resources.intro" /></p>
       </section>
       <section className="resources-list">
         <div className="resource-grid">
@@ -43,12 +41,9 @@ export default function Resources() {
               <UserRound />
             </span>
             <div>
-              <p className="section-number">Life & ministry</p>
-              <h3>William Branham</h3>
-              <p>
-                Read the official Voice of God Recordings introduction to William Branham&apos;s
-                life and worldwide ministry.
-              </p>
+              <p className="section-number"><EditableText field="resources.branhamLabel" /></p>
+              <h3><EditableText field="resources.branhamTitle" /></h3>
+              <p><EditableText field="resources.branhamDescription" /></p>
               <strong>
                 Learn about William Branham <ExternalLink size={16} />
               </strong>
@@ -64,12 +59,9 @@ export default function Resources() {
               <Languages />
             </span>
             <div>
-              <p className="section-number">William Branham sermons</p>
-              <h3>MessageHub</h3>
-              <p>
-                Read and search translated sermons from the ministry of William Marrion Branham in
-                many languages, along with Bible cross references.
-              </p>
+              <p className="section-number"><EditableText field="resources.messageHubLabel" /></p>
+              <h3><EditableText field="resources.messageHubTitle" /></h3>
+              <p><EditableText field="resources.messageHubDescription" /></p>
               <strong>
                 Open MessageHub <ExternalLink size={16} />
               </strong>
@@ -85,9 +77,9 @@ export default function Resources() {
               <BookOpenText />
             </span>
             <div>
-              <p className="section-number">Complete sermon library</p>
-              <h3>The Table</h3>
-              <p>Search, read, listen to, and download William Branham&apos;s recorded sermons.</p>
+              <p className="section-number"><EditableText field="resources.tableLabel" /></p>
+              <h3><EditableText field="resources.tableTitle" /></h3>
+              <p><EditableText field="resources.tableDescription" /></p>
               <strong>
                 Open The Table <ExternalLink size={16} />
               </strong>
@@ -103,12 +95,9 @@ export default function Resources() {
               <HeartHandshake />
             </span>
             <div>
-              <p className="section-number">Stories of God at work</p>
-              <h3>The God Who Answers Back</h3>
-              <p>
-                Read testimonies of answered prayer, healing, deliverance, and lives changed by the
-                Lord Jesus Christ.
-              </p>
+              <p className="section-number"><EditableText field="resources.testimoniesLabel" /></p>
+              <h3><EditableText field="resources.testimoniesTitle" /></h3>
+              <p><EditableText field="resources.testimoniesDescription" /></p>
               <strong>
                 Read testimonies <ExternalLink size={16} />
               </strong>

@@ -1,3 +1,4 @@
+import { EditableText } from "../../site-editor/SiteContent";
 import { ArrowLeft } from "lucide-react";
 
 // This route is Eagle's biography page. A fuller biography can be added inside
@@ -24,18 +25,12 @@ export default function EagleProfile() {
           />
         </div>
         <div>
-          <p className="eyebrow">Minister</p>
-          <h1>Eagle Wohali Jr.</h1>
-          <p className="profile-intro">
-            Eagle Wohali Jr. is a minister serving the congregation of Solomon’s Porch and regularly
-            preaches during Sunday services.
-          </p>
+          <p className="eyebrow"><EditableText field="team.eagleRole" /></p>
+          <h1><EditableText field="team.eagleName" /></h1>
+          <p className="profile-intro"><EditableText field="eagle.intro" /></p>
           <div className="bio-placeholder">
-            <h2>Biography</h2>
-            <p>
-              A fuller biography will be added here with details about his testimony, ministry, and
-              service to the local church.
-            </p>
+            <h2><EditableText field="eagle.biographyTitle" /></h2>
+            <p><EditableText field="eagle.biography" /></p>
           </div>
           <a className="button button-gold" href="/sermons">
             Hear recent sermons

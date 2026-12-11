@@ -5,7 +5,7 @@ export const adminHtml = `<!doctype html>
 <style>
 :root{color-scheme:light dark;font-family:system-ui,sans-serif;background:Canvas;color:CanvasText}*{box-sizing:border-box}body{margin:0}header,main{max-width:1100px;margin:auto;padding:20px}header{border-bottom:1px solid #8885;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}h1,h2{margin:0 0 12px}a{color:LinkText}button,input,textarea,select{font:inherit;border:1px solid #8888;border-radius:7px;padding:10px;background:Field;color:FieldText}button{cursor:pointer}button.primary{background:#235e82;color:white}button:disabled{opacity:.6}label{display:flex;flex-direction:column;gap:5px;font-size:14px}form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:13px;padding:18px;border:1px solid #8885;border-radius:12px;margin:15px 0}form h2,.wide{grid-column:1/-1}.actions{display:flex;flex-wrap:wrap;gap:8px}.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.toolbar input{flex:1;min-width:180px}table{width:100%;border-collapse:collapse}th,td{padding:10px;text-align:left;border-bottom:1px solid #8885;vertical-align:top}.table-wrap{overflow:auto}#message{white-space:pre-wrap;min-height:1.5em}#message.error{color:#dc2626}small{opacity:.8}textarea{resize:vertical}
 </style></head><body>
-<header><div><h1>Solomon’s Porch</h1><small>Private site administration</small></div><div class="actions"><a href="/directory">Public directory</a><a href="/cdn-cgi/access/logout">Sign out</a></div></header>
+<header><div><h1>Solomon’s Porch</h1><small>Private site administration</small></div><div class="actions"><a href="/?edit=1">Edit site pages</a><a href="/directory?edit=1">Edit directory page</a><a href="/directory">Public directory</a><a href="/cdn-cgi/access/logout">Sign out</a></div></header>
 <main><h2>Church directory</h2><p>Add, edit or unpublish churches and VGR offices. Changes are stored in D1.</p><div id="message" role="status" aria-live="polite"></div>
 <div class="toolbar"><input id="search" type="search" placeholder="Filter by church, location, pastor or source" aria-label="Filter directory"><button type="button" id="new" class="primary">Add record</button><button type="button" id="export">Export CSV</button></div>
 <form id="editor" hidden style="display:none"><h2 id="editorTitle">New listing</h2>
@@ -54,5 +54,12 @@ $("export").addEventListener("click",()=>{
  const cell=x=>{let s=Array.isArray(x)?x.join("; "):String(x??"");if(/^[\\s]*[=+@-]/.test(s)&&typeof x!=="number")s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
  const csv=[cols.map(cell).join(","),...records.map(r=>cols.map(k=>cell(r[k])).join(","))].join("\\r\\n");
  const url=URL.createObjectURL(new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="solomons-porch-directory.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-});load().catch(e=>message(e.message,true));
+});
+load().then(()=>{
+ const id=Number(new URLSearchParams(location.search).get("listing"));
+ if(!Number.isSafeInteger(id)||id<1)return;
+ const record=records.find(row=>row.id===id);
+ if(record)open(record);
+ else message("That directory record could not be found.",true);
+}).catch(e=>message(e.message,true));
 `;

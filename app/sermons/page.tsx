@@ -1,3 +1,4 @@
+import { EditableText } from "../site-editor/SiteContent";
 import {
   ArrowLeft,
   BookOpen,
@@ -114,15 +115,11 @@ export default function Sermons() {
       </header>
       <section className="inner-hero sermon-hero">
         <div>
-          <p className="eyebrow">Watch & listen</p>
+          <p className="eyebrow"><EditableText field="sermons.eyebrow" /></p>
           <h1>
-            Sermons &<br />
-            Livestreams
+            <EditableText field="sermons.title" />
           </h1>
-          <p>
-            The complete Message of William Branham, followed by sermons and saved livestreams from
-            Solomon’s Porch.
-          </p>
+          <p><EditableText field="sermons.intro" /></p>
         </div>
         <a className="youtube-card" href={channel} target="_blank" rel="noreferrer">
           <Play fill="currentColor" />
@@ -138,12 +135,9 @@ export default function Sermons() {
           <BookOpen />
         </div>
         <div>
-          <p className="section-number light">Begin with the Message</p>
-          <h2>William Branham Sermon Library</h2>
-          <p>
-            Read, search, listen to, or download the complete collection of William Branham&apos;s
-            recorded sermons through The Table.
-          </p>
+          <p className="section-number light"><EditableText field="sermons.libraryLabel" /></p>
+          <h2><EditableText field="sermons.libraryTitle" /></h2>
+          <p><EditableText field="sermons.libraryIntro" /></p>
         </div>
         <div className="table-downloads">
           <a
@@ -185,12 +179,9 @@ export default function Sermons() {
           <Radio />
         </div>
         <div>
-          <p className="section-number">Live & previously streamed</p>
-          <h2>Church livestreams</h2>
-          <p>
-            Every saved livestream replay is included individually in the archive below. You can
-            also open the complete Live tab on YouTube.
-          </p>
+          <p className="section-number"><EditableText field="sermons.livestreamLabel" /></p>
+          <h2><EditableText field="sermons.livestreamTitle" /></h2>
+          <p><EditableText field="sermons.livestreamIntro" /></p>
         </div>
         <a
           className="button button-dark"
@@ -202,15 +193,12 @@ export default function Sermons() {
         </a>
       </section>
       <div className="archive-label">
-        <p className="section-number">Sermons, videos & saved livestreams</p>
-        <h2>Local message archive</h2>
+        <p className="section-number"><EditableText field="sermons.archiveLabel" /></p>
+        <h2><EditableText field="sermons.archiveTitle" /></h2>
       </div>
       <SermonArchive initialSermons={sermons} />
       <section className="archive-footer">
-        <p>
-          New uploaded sermons and saved livestreams are added automatically from the church&apos;s
-          YouTube channel.
-        </p>
+        <p><EditableText field="sermons.archiveNote" /></p>
         <div className="archive-actions">
           <a
             className="button button-dark"
