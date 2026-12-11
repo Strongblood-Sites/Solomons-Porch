@@ -25,7 +25,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm test
+      - run: npm run build
+      - run: node --test tests/site-content.test.mjs
 
   build-and-deploy:
     if: github.event_name == 'workflow_dispatch'

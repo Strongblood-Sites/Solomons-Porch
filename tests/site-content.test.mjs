@@ -18,11 +18,6 @@ test("authorizes edits, isolates drafts, and publishes site text with a revision
     ["sign", "verify"],
   );
   const key = await crypto.subtle.exportKey("jwk", privateAndPublic.publicKey);
-  t.mock.method(globalThis, "fetch", async (url) => {
-    assert.equal(url, teamDomain + "/cdn-cgi/access/certs");
-    return Response.json({ keys: [{ ...key, kid: "test-key" }] });
-  });
-
   const header = Buffer.from(JSON.stringify({ alg: "RS256", kid: "test-key" })).toString("base64url");
   const payload = Buffer.from(JSON.stringify({
     iss: teamDomain, aud: [audience], exp: Math.floor(Date.now() / 1000) + 120, email,
@@ -57,12 +52,24 @@ test("authorizes edits, isolates drafts, and publishes site text with a revision
   };
   const ctx = { waitUntil() {}, passThroughOnException() {} };
 
-  const send = (method, body, headers = {}) => worker.fetch(new Request(endpoint, {
-    method,
-    headers: { "Cf-Access-Jwt-Assertion": token, "Origin": "https://example.test",
-      "Content-Type": "application/json", ...headers },
-    body: body && JSON.stringify(body),
-  }), env, ctx);
+  async function send(method, body, headers = {}) {
+    // Vinext can wrap global fetch during page rendering. Stub the Access
+    // certificate response only for the admin request that needs it.
+    const accessFetch = t.mock.method(globalThis, "fetch", async (url) => {
+      assert.equal(url, teamDomain + "/cdn-cgi/access/certs");
+      return Response.json({ keys: [{ ...key, kid: "test-key" }] });
+    });
+    try {
+      return await worker.fetch(new Request(endpoint, {
+        method,
+        headers: { "Cf-Access-Jwt-Assertion": token, "Origin": "https://example.test",
+          "Content-Type": "application/json", ...headers },
+        body: body && JSON.stringify(body),
+      }), env, ctx);
+    } finally {
+      accessFetch.mock.restore();
+    }
+  }
   const render = (moreHeaders = {}) => worker.fetch(new Request("https://example.test/", {
     headers: { accept: "text/html", ...moreHeaders },
   }), env, ctx);
