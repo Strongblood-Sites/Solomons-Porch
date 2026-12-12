@@ -8,6 +8,7 @@ on:
       - 'database/migrations/0003_directory_feedback.sql'
       - 'app/directory/DirectoryFeedback.tsx'
       - 'app/SiteHeader.tsx'
+      - 'app/page.tsx'
       - 'worker/directory-admin.ts'
       - 'worker/directory-feedback.ts'
   pull_request:
