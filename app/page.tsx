@@ -1,5 +1,5 @@
 import { EditableText } from "./site-editor/SiteContent";
-import { BookOpen, CalendarDays, Clock3, Info, MapPin, Mic2, Search } from "lucide-react";
+import { BookOpen, CalendarDays, Clock3, Info, MapPin, Search } from "lucide-react";
 
 // The home page is mostly static content written in JSX (HTML-like syntax in
 // TypeScript). Each <section> below is one visible block of the page.
@@ -49,13 +49,6 @@ export default function Home() {
             </div>
             <time><EditableText field="services.sundayTime" /></time>
           </div>
-          <div className="service-row">
-            <div>
-              <strong><EditableText field="services.wednesdayName" /></strong>
-              <span><EditableText field="home.everyWednesday" /></span>
-            </div>
-            <time><EditableText field="services.wednesdayTime" /></time>
-          </div>
           <div className="service-location">
             <MapPin size={17} /> Inland Northwest, USA
             <br />
@@ -102,14 +95,6 @@ export default function Home() {
             <p>Sunday ·{" "}<EditableText field="services.sundayTime" /></p>
             <h3><EditableText field="services.sundayName" /></h3>
             <p><EditableText field="home.sundayDescription" /></p>
-          </article>
-          <article>
-            <span className="service-icon">
-              <Mic2 />
-            </span>
-            <p>Wednesday ·{" "}<EditableText field="services.wednesdayTime" /></p>
-            <h3><EditableText field="services.wednesdayName" /></h3>
-            <p><EditableText field="home.wednesdayDescription" /></p>
           </article>
         </div>
       </section>
@@ -182,14 +167,6 @@ export default function Home() {
             </span>
           </p>
           <p>
-            <Mic2 />
-            <span>
-              <strong><EditableText field="services.wednesdayName" /></strong>
-              <br />
-              <EditableText field="services.wednesdayTime" />{" "}every Wednesday
-            </span>
-          </p>
-          <p>
             <MapPin />
             <span>
               <strong>Inland Northwest, USA</strong>
@@ -216,8 +193,6 @@ export default function Home() {
         </p>
         <p>
           Sunday{" "}<EditableText field="services.sundayTime" />
-          <br />
-          Wednesday{" "}<EditableText field="services.wednesdayTime" />
         </p>
       </footer>
     </main>
