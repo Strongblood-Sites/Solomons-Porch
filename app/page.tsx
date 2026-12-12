@@ -38,7 +38,7 @@ export default function Home() {
             </a>
           </div>
         </div>
-        <aside className="service-card" aria-label="Weekly services">
+        <aside className="service-card" aria-label="Sunday gathering">
           <div className="card-kicker">
             <CalendarDays size={18} /> Weekly gatherings
           </div>
