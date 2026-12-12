@@ -91,15 +91,6 @@ function makeFeedbackRow(item){
      await loadFeedback();
    }catch(e){$("review-status").textContent=e.message;dismiss.disabled=false;}
  });
- if(item.notification!=="sent"){
-   const retry=button("Retry email",async ()=>{
-     retry.disabled=true;
-     try{
-       await reviewAction({action:"retry-email",id:item.id});
-       await loadFeedback();
-     }catch(e){$("review-status").textContent=e.message;retry.disabled=false;}
-   });
- }
  card.append(actions);return card;
 }
 async function loadFeedback({append=false,focus=null}={}){
