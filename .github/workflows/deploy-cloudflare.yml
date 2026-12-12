@@ -9,6 +9,7 @@ on:
       - 'app/directory/DirectoryFeedback.tsx'
       - 'app/SiteHeader.tsx'
       - 'app/page.tsx'
+      - 'app/site-editor/content.ts'
       - 'worker/directory-admin.ts'
       - 'worker/directory-feedback.ts'
   pull_request:
