@@ -2,6 +2,7 @@ import feedbackMigration from "../database/migrations/0003_directory_feedback.sq
 import { churchAffirmation, feedbackAdminEndpoint, feedbackEndpoint } from "../app/directory/feedback";
 import { isSiteAdmin, type AdminAccessEnv } from "./admin-access";
 import { directoryFields, validateDirectoryListing } from "./directory-api";
+import { readPublishedSiteContent } from "./site-content";
 
 interface MailBinding {
   send(message: { from: string; to: string[]; subject: string; text: string }): Promise<unknown>;
@@ -85,7 +86,6 @@ function churchDetails(input: Input) {
     phones_json: textField(input, "phone", 100).split(/\r?\n/).filter(Boolean),
     services_json: textField(input, "services", 2000).split(/\r?\n/).map(line => line.trim()).filter(Boolean),
     submitter_email: textField(input, "submitter_email", 254),
-    affirmation: churchAffirmation,
   };
   if (!details.name || !details.city || !details.country) {
     throw new Error("Enter the church name, city or locality, and country.");
@@ -181,8 +181,11 @@ async function submit(db: D1DatabaseSession, input: Input, request: Request, sch
   let query: D1PreparedStatement;
   try {
     if (input.kind === "submission") {
+      const details = churchDetails(input);
+      const published = await readPublishedSiteContent(db);
+      const affirmation = published["feedback.affirmation"] ?? churchAffirmation;
       query = db.prepare("INSERT INTO directory_feedback (kind, payload) VALUES ('submission', ?) RETURNING id")
-        .bind(JSON.stringify(churchDetails(input)));
+        .bind(JSON.stringify({ ...details, affirmation }));
     } else if (input.kind === "report") {
       const reason = textField(input, "reason", 2000);
       if (!reason) throw new Error("Enter a reason for reporting the listing.");

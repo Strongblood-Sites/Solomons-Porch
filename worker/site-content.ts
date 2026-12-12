@@ -5,6 +5,7 @@ import {
   parseContent,
   publishedContentHeader,
   type ContentState,
+  type SiteContent,
 } from "../app/site-editor/content";
 import { isSiteAdmin, type AdminAccessEnv } from "./admin-access";
 
@@ -92,6 +93,17 @@ export async function siteContentRequest(request: Request, env: ContentEnv) {
   }
 }
 
+export async function readPublishedSiteContent(db: D1DatabaseSession): Promise<SiteContent> {
+  try {
+    const row = await db.prepare("SELECT published FROM site_content WHERE id = 1")
+      .first<{ published: string }>();
+    return row ? parseContent(JSON.parse(row.published)) : {};
+  } catch {
+    // An uninitialized or unavailable database leaves the original text in place.
+    return {};
+  }
+}
+
 export async function withPublishedSiteContent(request: Request, db?: D1Database) {
   const headers = new Headers(request.headers);
   // Only the Worker can inject published text into the app's server render.
@@ -100,15 +112,10 @@ export async function withPublishedSiteContent(request: Request, db?: D1Database
   const path = url.pathname.replace(/\/$/, "") || "/";
   const isSitePage = editorPages.some(([page]) => page === path);
   if (db && isSitePage && (request.method === "GET" || request.method === "HEAD")) {
-    try {
-      const row = await db.withSession("first-primary")
-        .prepare("SELECT published FROM site_content WHERE id = 1").first<{ published: string }>();
-      if (row && row.published !== "{}") {
-        const bytes = new TextEncoder().encode(row.published);
-        headers.set(publishedContentHeader, btoa(String.fromCharCode(...bytes)));
-      }
-    } catch {
-      // An uninitialized or unavailable database leaves the original text in place.
+    const published = await readPublishedSiteContent(db.withSession("first-primary"));
+    if (Object.keys(published).length) {
+      const bytes = new TextEncoder().encode(JSON.stringify(published));
+      headers.set(publishedContentHeader, btoa(String.fromCharCode(...bytes)));
     }
   }
   return new Request(request, { headers });
