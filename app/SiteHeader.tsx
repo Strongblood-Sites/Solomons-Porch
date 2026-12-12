@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Menu, Moon, Sun, X } from "lucide-react";
 import { usePathname } from "next/navigation";
+import HeaderYouTubeLink from "./HeaderYouTubeLink";
 
 // Keeping the navigation links in an array makes it easy to edit the menu once
 // instead of copying the same links into the desktop and mobile versions.
@@ -19,7 +20,7 @@ export default function SiteHeader({ section = "Inland Northwest, USA" }: { sect
   // and whether the saved page theme is light or dark.
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("light");
-  const pathname = usePathname();
+  const isHome = usePathname() === "/";
   useEffect(() => {
     // Close the mobile menu with Escape and read the theme set by the early
     // script in layout.tsx. The returned function removes the listener later.
@@ -37,9 +38,17 @@ export default function SiteHeader({ section = "Inland Northwest, USA" }: { sect
     setTheme(next);
   };
   const themeLabel = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
+  const wordmark = (
+    <a className="wordmark" href="/" aria-label="Solomon’s Porch home">
+      <img className="site-logo" src="/solomons-porch-logo.png" alt="Solomon’s Porch logo" />
+      <span>
+        Solomon’s Porch <small>{section}</small>
+      </span>
+    </a>
+  );
   return (
     <>
-      {pathname === "/" && (
+      {isHome && (
         <aside className="announcement-banner" aria-label="Announcements">
           <div className="announcement-inner">
             <a
@@ -52,13 +61,15 @@ export default function SiteHeader({ section = "Inland Northwest, USA" }: { sect
           </div>
         </aside>
       )}
-      <header className="site-header shared-header">
-        <a className="wordmark" href="/" aria-label="Solomon’s Porch home">
-          <img className="site-logo" src="/solomons-porch-logo.png" alt="Solomon’s Porch logo" />
-          <span>
-            Solomon’s Porch <small>{section}</small>
-          </span>
-        </a>
+      <header className={`site-header shared-header${isHome ? " shared-header--home" : ""}`}>
+        {isHome ? (
+          <div className="header-brand">
+            {wordmark}
+            <HeaderYouTubeLink />
+          </div>
+        ) : (
+          wordmark
+        )}
         <nav className="desktop-nav" aria-label="Primary navigation">
           {pages.map((page) => (
             <a key={page.href} href={page.href}>

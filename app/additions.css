@@ -411,6 +411,32 @@
   position: relative;
   z-index: 20;
 }
+.shared-header--home {
+  height: auto;
+  min-height: 90px;
+  padding-block: 10px;
+}
+.header-brand {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+}
+.header-brand .site-logo {
+  border: 2px solid var(--gold);
+}
+.header-youtube-link {
+  color: var(--gold);
+  padding: 2px 4px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+.header-youtube-link:hover,
+.header-youtube-link:focus-visible {
+  text-decoration: underline;
+}
 .desktop-nav {
   display: flex;
   align-items: center;
@@ -549,42 +575,6 @@
     width: auto;
   }
 }
-.youtube-ribbon--live {
-  background: #991b1b;
-  color: #fff;
-  gap: 12px;
-}
-.youtube-ribbon--live strong {
-  font-size: 13px;
-  letter-spacing: 0.14em;
-}
-.youtube-ribbon--live .live-title {
-  margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 600;
-}
-.youtube-ribbon--live .ribbon-action {
-  margin-left: auto;
-  font-weight: 700;
-}
-.live-pulse {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7);
-  animation: live-pulse 1.8s infinite;
-}
-@keyframes live-pulse {
-  70% {
-    box-shadow: 0 0 0 9px rgba(255, 255, 255, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
-  }
-}
 .directory-intro {
   position: relative;
   display: grid;
@@ -658,9 +648,6 @@
     width: 100%;
     grid-column: 1/-1;
   }
-  .youtube-ribbon--live .live-title {
-    display: none;
-  }
 }
 @media (max-width: 600px) {
   .directory-intro {
@@ -668,15 +655,6 @@
   }
   .directory-intro h2 {
     font-size: 40px;
-  }
-  .youtube-ribbon--live {
-    justify-content: center;
-  }
-  .youtube-ribbon--live .ribbon-action {
-    margin-left: 8px;
-  }
-  .youtube-ribbon--live strong {
-    font-size: 12px;
   }
 }
 .directory-intro-prose a {

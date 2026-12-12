@@ -95,5 +95,9 @@ test("authorizes edits, isolates drafts, and publishes site text with a revision
   assert.deepEqual(await published.json(), { revision: 2, draft: null, published: draft });
   const publicPage = await render();
   assert.equal(publicPage.status, 200);
-  assert.match(await publicPage.text(), /<h1>Draft text<\/h1>/);
+  const home = await publicPage.text();
+  assert.match(home, /<h1>Draft text<\/h1>/);
+  assert.match(home, /class="header-youtube-link"[^>]*>Watch on YouTube<\/a>/);
+  assert.match(home, /class="announcement-banner"/);
+  assert.doesNotMatch(home, /class="youtube-ribbon/);
 });
