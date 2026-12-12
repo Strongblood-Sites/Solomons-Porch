@@ -9,15 +9,12 @@ import {
 } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
 import { directoryRequest } from "./directory-api";
+import { directoryFeedbackRequest, type FeedbackEnv } from "./directory-feedback";
 import { siteContentRequest, withPublishedSiteContent } from "./site-content";
 
-interface Env {
+interface Env extends FeedbackEnv {
   // Bindings are services connected by the hosting platform, not normal files.
   ASSETS: Fetcher;
-  DB?: D1Database;
-  ACCESS_TEAM_DOMAIN?: string;
-  ACCESS_AUD?: string;
-  ADMIN_EMAILS?: string;
   IMAGES: {
     input(stream: ReadableStream): {
       transform(options: Record<string, unknown>): {
@@ -45,6 +42,9 @@ const worker = {
     const url = new URL(request.url);
     const contentResponse = await siteContentRequest(request, env);
     if (contentResponse) return contentResponse;
+
+    const feedbackResponse = await directoryFeedbackRequest(request, env, ctx);
+    if (feedbackResponse) return feedbackResponse;
 
     const directoryResponse = await directoryRequest(request, env);
     if (directoryResponse) return directoryResponse;

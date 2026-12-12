@@ -39,6 +39,23 @@ Apply `database/migrations/0002_site_content.sql` to the existing D1 database be
 editor. For a new database, apply `0001_directory.sql` first. The editor starts with the page text
 from the repository and stores subsequent changes in D1.
 
+## Directory Feedback
+
+Visitors can report a directory listing or submit a church. Admins review both under
+**Pending submissions and reports** at `/admin`. Review a church to prefill the directory
+form. Verify the coordinates and select **Approve and publish** to add it.
+
+Production uses the existing `DB` binding. The deploy workflow applies
+`database/migrations/0003_directory_feedback.sql` before publishing. If applying SQL
+manually, run the complete file against the same database and select
+`feedback_schema_ready` when starting the deploy workflow.
+
+For notifications, onboard `solomonsporchchurch.com` under Cloudflare Email Sending and
+verify the recipient in Cloudflare if using the Workers Free plan. Set the GitHub Actions
+repository variable `DIRECTORY_EMAIL_TO` to that address and deploy again. The workflow
+binds the email service to that recipient. Reports and submissions are saved in D1 if
+an email fails. Use **Retry email** in the pending queue after restoring delivery.
+
 ## A Quick Guide for Python and C++ Programmers
 
 The website uses TypeScript and React. TypeScript adds checks to JavaScript, and JSX is the

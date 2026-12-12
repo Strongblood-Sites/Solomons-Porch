@@ -4,14 +4,14 @@ import { isSiteAdmin, type AdminAccessEnv } from "./admin-access";
 interface DirectoryEnv extends AdminAccessEnv {
   DB?: D1Database;
 }
-const fields = ["kind","name","city","state","country","postal_code","address","latitude","longitude","status","website","pastor","assistant_pastor","associate_minister","contact","phones_json","email","services_json","source_name","source_url","is_published"] as const;
+export const directoryFields = ["kind","name","city","state","country","postal_code","address","latitude","longitude","status","website","pastor","assistant_pastor","associate_minister","contact","phones_json","email","services_json","source_name","source_url","is_published"] as const;
 const json = (value: unknown, status = 200) => Response.json(value, {status, headers: {"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
 type Row = Record<string, unknown>;
 function publicRow(r: Row) {
   return {id:r.id,kind:r.kind,name:r.name,city:r.city,state:r.state,country:r.country,zip:r.postal_code,address:r.address??undefined,lat:r.latitude,lng:r.longitude,status:r.status,website:r.website??"",pastor:r.pastor??undefined,assistantPastor:r.assistant_pastor??undefined,associateMinister:r.associate_minister??undefined,contact:r.contact??undefined,phones:JSON.parse(String(r.phones_json)),email:r.email??undefined,services:JSON.parse(String(r.services_json)),source:r.source_name??undefined,sourceUrl:r.source_url??undefined};
 }
-function validate(input: Row): (string|number|null)[] {
-  return fields.map(field => {
+export function validateDirectoryListing(input: Row): (string|number|null)[] {
+  return directoryFields.map(field => {
     const v = input[field];
     if(field === "latitude" || field === "longitude") {
       if(v === "" || v == null || !["string","number"].includes(typeof v)) throw Error("Latitude and longitude are required.");
@@ -71,12 +71,12 @@ export async function directoryRequest(req:Request,env:DirectoryEnv):Promise<Res
     const id=input.id;
     if(id!=null&&(!Number.isSafeInteger(id)||Number(id)<1))return json({error:"Invalid record ID"},400);
     let values:(string|number|null)[];
-    try{values=validate(input);}catch(e){return json({error:e instanceof Error?e.message:"Invalid record"},400);}
+    try{values=validateDirectoryListing(input);}catch(e){return json({error:e instanceof Error?e.message:"Invalid record"},400);}
     const duplicates=await env.DB.prepare("SELECT id,name,city FROM directory_entries WHERE id != ? AND kind=? AND lower(trim(name))=lower(trim(?)) AND lower(trim(city))=lower(trim(?)) AND lower(trim(country))=lower(trim(?))").bind(id??-1,values[0],values[1],values[2],values[4]).all<Row>();
     if(duplicates.results.length)return json({error:"Possible duplicate: edit the existing record instead.",duplicates:duplicates.results},409);
     const result=id==null
-      ? await env.DB.prepare("INSERT INTO directory_entries ("+fields.join(",")+") VALUES ("+fields.map(()=>"?").join(",")+")").bind(...values).run()
-      : await env.DB.prepare("UPDATE directory_entries SET "+fields.map(f=>f+"=?").join(",")+",updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(...values,id).run();
+      ? await env.DB.prepare("INSERT INTO directory_entries ("+directoryFields.join(",")+") VALUES ("+directoryFields.map(()=>"?").join(",")+")").bind(...values).run()
+      : await env.DB.prepare("UPDATE directory_entries SET "+directoryFields.map(f=>f+"=?").join(",")+",updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(...values,id).run();
     if(id!=null&&result.meta.changes===0)return json({error:"Record not found"},404);
     return json({ok:true,id:id??result.meta.last_row_id});
   }catch{return json({error:"Database operation failed"},503);}

@@ -1,8 +1,10 @@
 "use client";
 import { EditableText, useSiteEditMode } from "../site-editor/SiteContent";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Building2, Church, MapPin, Search } from "lucide-react";
+import { ArrowLeft, Building2, Church, Flag, MapPin, Search } from "lucide-react";
 import InteractiveMap from "./InteractiveMap";
+import DirectoryFeedback, { type FeedbackForm } from "./DirectoryFeedback";
+import "./feedback.css";
 import { formatChurchName } from "./nameFormatting";
 import lwbChurchesRaw from "./lwb-churches.json";
 
@@ -1676,6 +1678,7 @@ export default function Directory() {
   const editing = useSiteEditMode();
   // React state is the component's changing data. Updating it asks React to
   // redraw the page, a little like changing a member and calling render in C++.
+  const [feedback, setFeedback] = useState<FeedbackForm | null>(null);
   const [query, setQuery] = useState("");
   const [postalLookup, setPostalLookup] = useState<{
     code: string;
@@ -1703,7 +1706,16 @@ export default function Directory() {
       .then(async (response) => {
         if (!response.ok) return;
         const data = await response.json();
-        if (Array.isArray(data.entries)) setLiveEntries(data.entries);
+        if (!Array.isArray(data.entries) || controller.signal.aborted) return;
+        const entries: ChurchListing[] = data.entries;
+        setLiveEntries(entries);
+        const id = Number(new URLSearchParams(window.location.search).get("listing"));
+        const listing = id > 0 && entries.find(entry => entry.id === id);
+        if (listing) {
+          setShowOffices(listing.kind === "office");
+          setSelectedKey(listingKey(listing));
+          setMapFocus({ lat: listing.lat, lng: listing.lng, zoom: 12, token: Date.now(), church: listing });
+        }
       })
       .catch(() => { /* Retain the snapshot if the database cannot be reached. */ });
     return () => controller.abort();
@@ -1948,11 +1960,13 @@ export default function Directory() {
           <Church />
           <div>
             <span><EditableText field="directory.contactPrompt" /></span>
-            <strong><EditableText field="directory.contactTitle" /></strong>
-            <a href="tel:+12089200990">Call or text · 208-920-0990</a>
+            <button type="button" className="feedback-trigger" onClick={() => setFeedback({ kind: "submission" })}>
+              Submit a church
+            </button>
           </div>
         </aside>
       </section>
+      {feedback && <DirectoryFeedback request={feedback} close={() => setFeedback(null)} />}
       <section className="directory-display-options" aria-label="Directory display options">
         <div>
           <Building2 />
@@ -2116,6 +2130,15 @@ export default function Directory() {
                       {c.source}
                     </a>
                   </p>
+                )}
+                {c.id && selectedKey === listingKey(c) && (
+                  <button
+                    type="button"
+                    className="feedback-trigger"
+                    onClick={() => setFeedback({ kind: "report", id: c.id!, name: formatChurchName(c.name) })}
+                  >
+                    <Flag size={15} aria-hidden="true" /> Report listing
+                  </button>
                 )}
                 {editing && c.id && (
                   <a className="site-editor-record" href={`/admin?listing=${c.id}`}>
