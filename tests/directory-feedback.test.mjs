@@ -56,7 +56,7 @@ test("stores feedback, sends notices, and publishes only approved church details
   };
   const env = {
     DB: { ...db, withSession: () => db },
-    DIRECTORY_EMAIL_TO: email,
+    DIRECTORY_EMAIL_TO: email + ", second@example.test",
     DIRECTORY_EMAIL: { send: async message => { sent.push(message); } },
     ACCESS_TEAM_DOMAIN: certOrigin, ACCESS_AUD: "test", ADMIN_EMAILS: email,
     ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) },
@@ -102,10 +102,11 @@ test("stores feedback, sends notices, and publishes only approved church details
   assert.equal((await call(feedback, { body: { kind: "report", listing_id: 1, reason: "Check the service time." } })).status, 201);
   assert.equal((await call(feedback, { body: { kind: "report", listing_id: 999999, reason: "Does not exist." } })).status, 404);
   assert.equal(sent.length, 2);
-  assert.equal(sent[0].to, email);
+  assert.deepEqual(sent[0].to, [email, "second@example.test"]);
   assert.match(sent[0].text, /\/admin\?feedback=1#review/);
   assert.match(sent[1].text, /\/directory\?listing=1/);
   assert.match(sent[1].text, /Check the service time/);
+  assert.deepEqual(sent[1].to, [email, "second@example.test"]);
   assert.equal(sqlite.prepare("SELECT count(*) AS n FROM directory_entries WHERE name = ?").get(candidate.name).n, 0);
 
   const queue = await call(review, { admin: true });
