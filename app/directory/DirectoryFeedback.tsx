@@ -47,6 +47,11 @@ export default function DirectoryFeedback({ request, close }: { request: Feedbac
     event.preventDefault();
     if (busy) return;
     const values = new FormData(event.currentTarget);
+    if (!report && !["website", "email", "phone"].some(field => String(values.get(field) ?? "").trim())) {
+      setError("Enter a church website, email, or phone number.");
+      event.currentTarget.querySelector<HTMLInputElement>('[name="website"]')?.focus();
+      return;
+    }
     setError("");
     setBusy(true);
     try {
@@ -103,8 +108,8 @@ export default function DirectoryFeedback({ request, close }: { request: Feedbac
             </>
           ) : (
             <>
-              <p className="feedback-wide">
-                Church contact details are optional. We review each submission before listing it.
+              <p className="feedback-wide" id="feedback-contact-help">
+                Provide at least one public church contact <Required /> (website, email, or phone). We review each submission before listing it.
               </p>
               {fields.map(field => (
                 <label key={field.name}>
@@ -114,6 +119,7 @@ export default function DirectoryFeedback({ request, close }: { request: Feedbac
                     type={"type" in field ? field.type : "text"}
                     maxLength={field.max}
                     required={"required" in field}
+                    aria-describedby={["website", "email", "phone"].includes(field.name) ? "feedback-contact-help" : undefined}
                   />
                 </label>
               ))}
