@@ -2,23 +2,24 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
-import { churchAffirmation, feedbackEndpoint } from "./feedback";
+import { EditableText, SiteEditorPopupTools, useSiteEditorActive } from "../site-editor/SiteContent";
+import { feedbackEndpoint } from "./feedback";
 
 export type FeedbackForm = { kind: "submission" } | { kind: "report"; id: number; name: string };
 
 const fields = [
-  { name: "name", label: "Church name", max: 200, required: true },
-  { name: "city", label: "City or locality", max: 120, required: true },
-  { name: "country", label: "Country", max: 120, required: true },
-  { name: "state", label: "State or province", max: 120 },
-  { name: "postal_code", label: "Postal code", max: 35 },
-  { name: "address", label: "Public meeting address", max: 300 },
-  { name: "pastor", label: "Pastor", max: 150 },
-  { name: "contact", label: "Public contact name", max: 150 },
-  { name: "website", label: "Church website", max: 2000, type: "url" },
-  { name: "email", label: "Public church email", max: 254, type: "email" },
-  { name: "phone", label: "Public church phone", max: 100, type: "tel" },
-  { name: "submitter_email", label: "Your email (for questions, kept private)", max: 254, type: "email" },
+  { name: "name", label: "feedback.churchName", max: 200, required: true },
+  { name: "city", label: "feedback.churchCity", max: 120, required: true },
+  { name: "country", label: "feedback.churchCountry", max: 120, required: true },
+  { name: "state", label: "feedback.churchState", max: 120 },
+  { name: "postal_code", label: "feedback.churchPostalCode", max: 35 },
+  { name: "address", label: "feedback.churchAddress", max: 300 },
+  { name: "pastor", label: "feedback.churchPastor", max: 150 },
+  { name: "contact", label: "feedback.churchContact", max: 150 },
+  { name: "website", label: "feedback.churchWebsite", max: 2000, type: "url" },
+  { name: "email", label: "feedback.churchEmail", max: 254, type: "email" },
+  { name: "phone", label: "feedback.churchPhone", max: 100, type: "tel" },
+  { name: "submitter_email", label: "feedback.submitterEmail", max: 254, type: "email" },
 ] as const;
 
 function Required() {
@@ -32,6 +33,7 @@ export default function DirectoryFeedback({ request, close }: { request: Feedbac
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
   const report = request.kind === "report" ? request : null;
+  const editorActive = useSiteEditorActive();
 
   useEffect(() => {
     const element = dialog.current;
@@ -45,7 +47,7 @@ export default function DirectoryFeedback({ request, close }: { request: Feedbac
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || editorActive) return;
     const values = new FormData(event.currentTarget);
     if (!report && !["website", "email", "phone"].some(field => String(values.get(field) ?? "").trim())) {
       setError("Enter a church website, email, or phone number.");
@@ -83,11 +85,12 @@ export default function DirectoryFeedback({ request, close }: { request: Feedbac
       onCancel={event => { event.preventDefault(); if (!busy) close(); }}
     >
       <div className="feedback-dialog-heading">
-        <h2 id="feedback-title">{report ? "Report listing" : "Submit a church"}</h2>
+        <h2 id="feedback-title"><EditableText field={report ? "feedback.reportTitle" : "feedback.submissionTitle"} /></h2>
         <button type="button" aria-label="Close form" className="feedback-close" disabled={busy} onClick={close}>
           <X size={20} />
         </button>
       </div>
+      <SiteEditorPopupTools />
       {sent ? (
         <div>
           <p role="status">{report ? "Thank you. Your report was received." : "Thank you. Your church is pending review."}</p>
@@ -101,19 +104,31 @@ export default function DirectoryFeedback({ request, close }: { request: Feedbac
           {report ? (
             <>
               <p className="feedback-wide">{report.name}</p>
-              <label className="feedback-wide">
-                <span>Why are you reporting this? <Required /></span>
-                <textarea name="reason" rows={5} required maxLength={2000} />
-              </label>
+              <div className="feedback-wide feedback-report-fields">
+                <label htmlFor="feedback-reason">
+                  <span><EditableText field="feedback.reportQuestion" /> <Required /></span>
+                </label>
+                <p id="feedback-reason-help"><EditableText field="feedback.reportHelp" /></p>
+                <p><EditableText field="feedback.beliefs" /></p>
+                <p><EditableText field="feedback.reportRemoval" /></p>
+                <textarea
+                  id="feedback-reason"
+                  name="reason"
+                  rows={5}
+                  required
+                  maxLength={2000}
+                  aria-describedby="feedback-reason-help"
+                />
+              </div>
             </>
           ) : (
             <>
               <p className="feedback-wide" id="feedback-contact-help">
-                Provide at least one public church contact <Required /> (website, email, or phone). We review each submission before listing it.
+                <EditableText field="feedback.contactHelp" /> <Required />
               </p>
               {fields.map(field => (
                 <label key={field.name}>
-                  <span>{field.label} {"required" in field && <Required />}</span>
+                  <span><EditableText field={field.label} /> {"required" in field && <Required />}</span>
                   <input
                     name={field.name}
                     type={"type" in field ? field.type : "text"}
@@ -124,18 +139,19 @@ export default function DirectoryFeedback({ request, close }: { request: Feedbac
                 </label>
               ))}
               <label className="feedback-wide">
-                <span>Service times (one per line)</span>
+                <span><EditableText field="feedback.serviceTimes" /></span>
                 <textarea name="services" rows={3} maxLength={2000} />
               </label>
+              <p className="feedback-wide"><EditableText field="feedback.beliefs" /></p>
               <label className="feedback-wide feedback-affirmation">
                 <input name="affirmation" type="checkbox" required />
-                <span>{churchAffirmation} <Required /></span>
+                <span><EditableText field="feedback.affirmation" /> <Required /></span>
               </label>
             </>
           )}
           {error && <p className="feedback-wide feedback-error" role="alert">{error}</p>}
           <div className="feedback-wide">
-            <button type="submit" className="button button-gold" disabled={busy}>
+            <button type="submit" className="button button-gold" disabled={busy || editorActive}>
               {busy ? "Sending…" : report ? "Send report" : "Submit for approval"}
             </button>
           </div>

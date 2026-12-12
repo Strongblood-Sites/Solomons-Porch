@@ -20,8 +20,19 @@ import {
   type SiteContent,
 } from "./content";
 
+type EditorActions = {
+  preview: boolean;
+  togglePreview: () => void;
+  canSaveDraft: boolean;
+  canPublish: boolean;
+  save: (action: "save" | "publish") => Promise<void>;
+};
+
 type EditorContext = {
   values: SiteContent;
+  actions?: EditorActions;
+  status?: string;
+  failed?: boolean;
   editing?: boolean;
   busy?: boolean;
   update?: (field: ContentField, value: string) => void;
@@ -31,6 +42,53 @@ const ContentContext = createContext<EditorContext>({ values: {} });
 
 export function useSiteEditMode() {
   return useContext(ContentContext).editing === true;
+}
+
+export function useSiteEditorActive() {
+  return useContext(ContentContext).actions !== undefined;
+}
+
+function SiteEditorButtons() {
+  const { actions } = useContext(ContentContext);
+  if (!actions) return null;
+
+  return (
+    <div className="site-editor-actions">
+      <button type="button" aria-pressed={actions.preview} onClick={actions.togglePreview}>
+        {actions.preview ? "Resume editing" : "Preview"}
+      </button>
+      <button type="button" disabled={!actions.canSaveDraft} onClick={() => void actions.save("save")}>
+        Save draft
+      </button>
+      <button
+        className="site-editor-publish"
+        type="button"
+        disabled={!actions.canPublish}
+        onClick={() => void actions.save("publish")}
+      >
+        Publish site changes
+      </button>
+    </div>
+  );
+}
+
+function SiteEditorStatus() {
+  const { status, failed } = useContext(ContentContext);
+  return (
+    <p className={failed ? "site-editor-error" : undefined} role="status" aria-live="polite">
+      {status}
+    </p>
+  );
+}
+
+export function SiteEditorPopupTools() {
+  if (!useSiteEditorActive()) return null;
+  return (
+    <aside className="site-editor-bar site-editor-bar--popup" aria-label="Popup site editor">
+      <SiteEditorButtons />
+      <SiteEditorStatus />
+    </aside>
+  );
 }
 
 async function contentRequest(options?: RequestInit): Promise<ContentState> {
@@ -120,9 +178,19 @@ export function SiteContentProvider({
     }
   }
 
+  const status = busy ? "Saving…" : failed ? notice : dirty ? "Unsaved changes." :
+    notice || (state ? state.draft ? "Showing saved draft." : "Click outlined text to edit." : "Opening editor…");
+  const actions = state ? {
+    preview,
+    togglePreview: () => setPreview(current => !current),
+    canSaveDraft: !busy && dirty,
+    canPublish: !busy && (dirty || state.draft !== null),
+    save,
+  } : undefined;
+
   return (
     <ContentContext.Provider
-      value={{ values: working ?? published, editing: !!state && !preview, busy, update }}
+      value={{ values: working ?? published, editing: !!state && !preview, busy, update, actions, status, failed }}
     >
       {path && (
         <aside className="site-editor-bar" aria-label="Site editor">
@@ -142,31 +210,11 @@ export function SiteContentProvider({
                 {editorPages.map(([url, label]) => <option key={url} value={url}>{label}</option>)}
               </select>
             </label>
-            {state && (
-              <div className="site-editor-actions">
-                <button type="button" aria-pressed={preview} onClick={() => setPreview(!preview)}>
-                  {preview ? "Resume editing" : "Preview"}
-                </button>
-                <button type="button" disabled={busy || !dirty} onClick={() => void save("save")}>
-                  Save draft
-                </button>
-                <button
-                  className="site-editor-publish"
-                  type="button"
-                  disabled={busy || (!dirty && state.draft === null)}
-                  onClick={() => void save("publish")}
-                >
-                  Publish site changes
-                </button>
-              </div>
-            )}
+            <SiteEditorButtons />
             <a href="/admin">Site administration</a>
             <a href={path}>Exit editor</a>
           </div>
-          <p className={failed ? "site-editor-error" : undefined} role="status" aria-live="polite">
-            {busy ? "Saving…" : failed ? notice : dirty ? "Unsaved changes." :
-              notice || (state ? state.draft ? "Showing saved draft." : "Click outlined text to edit." : "Opening editor…")}
-          </p>
+          <SiteEditorStatus />
         </aside>
       )}
       {children}

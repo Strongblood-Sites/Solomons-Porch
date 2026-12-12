@@ -9,6 +9,13 @@
   font: 500 0.875rem / 1.4 system-ui, sans-serif;
 }
 
+.site-editor-bar--popup {
+  z-index: 1;
+  margin-bottom: 1rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.35rem;
+}
+
 .site-editor-tools,
 .site-editor-actions,
 .site-editor-page {
