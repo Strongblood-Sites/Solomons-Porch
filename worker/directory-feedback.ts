@@ -209,17 +209,10 @@ async function submit(db: D1DatabaseSession, input: Input, request: Request, sch
   return json({ ok: true }, 201);
 }
 
-async function adminReview(db: D1DatabaseSession, input: Input, retry: (id: number) => Promise<void>) {
+async function adminReview(db: D1DatabaseSession, input: Input) {
   const id = input.id;
   if (typeof id !== "number" || !Number.isSafeInteger(id) || id < 1) {
     return json({ error: "Invalid review ID." }, 400);
-  }
-  if (input.action === "retry-email") {
-    const exists = await db.prepare("SELECT id FROM directory_feedback WHERE id = ? AND state = 'pending'")
-      .bind(id).first();
-    if (!exists) return json({ error: "Pending item not found." }, 404);
-    await retry(id);
-    return json({ ok: true });
   }
   let state = "dismissed";
   let payload: string | null = null;
@@ -287,7 +280,7 @@ export async function directoryFeedbackRequest(
     if (!input) return json({ error: "Invalid or oversized form." }, 400);
     await ensureFeedbackSchema(db);
     const schedule = (id: number) => ctx.waitUntil(notify(env.DB!.withSession("first-primary"), env, id).catch(() => {}));
-    return await (admin ? adminReview(db, input, id => notify(db, env, id)) : submit(db, input, request, schedule));
+    return await (admin ? adminReview(db, input) : submit(db, input, request, schedule));
   } catch (error) {
     if (error instanceof Error && error.message.includes("Directory listing already exists")) {
       return json({ error: "A church with this name, city, and country is already listed." }, 409);

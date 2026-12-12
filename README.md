@@ -53,7 +53,7 @@ For notifications, onboard `solomonsporchchurch.com` under Cloudflare Email Send
 verify the recipient in Cloudflare if using the Workers Free plan. Set the GitHub Actions
 repository variable `DIRECTORY_EMAIL_TO` to that address and deploy again. The workflow
 binds the email service to that recipient. Reports and submissions are saved in D1 if
-an email fails. Use **Retry email** in the pending queue after restoring delivery.
+an email fails.
 
 ## A Quick Guide for Python and C++ Programmers
 

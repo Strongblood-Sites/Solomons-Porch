@@ -134,9 +134,6 @@ test("stores feedback, sends notices, and publishes only approved church details
   assert.equal((await call(feedback, { body: candidate })).status, 201);
   const queued = (await call(review, { admin: true })).data.items[0];
   assert.equal(queued.notification, "failed");
-  env.DIRECTORY_EMAIL.send = async message => { sent.push(message); };
-  assert.equal((await call(review, { admin: true, body: { action: "retry-email", id: queued.id } })).status, 200);
-  assert.equal((await call(review, { admin: true })).data.items[0].notification, "sent");
   const duplicate = await call(review, { ...approve, body: { ...approve.body, id: queued.id } });
   assert.equal(duplicate.status, 409);
   assert.equal((await call(review, { admin: true })).data.count, 1);
