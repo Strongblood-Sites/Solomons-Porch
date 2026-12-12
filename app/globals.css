@@ -942,22 +942,6 @@ footer {
 .leadership {
   background: #f1f1f2;
 }
-.youtube-ribbon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 12px 20px;
-  background: var(--gold);
-  color: #111;
-  text-decoration: none;
-  font-size: 14px;
-  font-weight: 700;
-}
-.youtube-ribbon span {
-  font-weight: 400;
-  margin-left: 8px;
-}
 .leader-list > a {
   display: flex;
   gap: 20px;
@@ -1287,12 +1271,6 @@ footer {
   }
 }
 @media (max-width: 720px) {
-  .youtube-ribbon {
-    justify-content: flex-start;
-  }
-  .youtube-ribbon span {
-    display: none;
-  }
   .team-grid {
     grid-template-columns: 1fr;
   }

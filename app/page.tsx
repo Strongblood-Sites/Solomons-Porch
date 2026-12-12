@@ -1,6 +1,5 @@
 import { EditableText } from "./site-editor/SiteContent";
 import { BookOpen, CalendarDays, Clock3, Info, MapPin, Mic2, Search } from "lucide-react";
-import YouTubeRibbon from "./YouTubeRibbon";
 
 // The home page is mostly static content written in JSX (HTML-like syntax in
 // TypeScript). Each <section> below is one visible block of the page.
@@ -25,7 +24,6 @@ export default function Home() {
           Plan a visit
         </a>
       </header>
-      <YouTubeRibbon />
       <section className="hero" id="top">
         <div className="hero-copy">
           <p className="eyebrow"><EditableText field="home.eyebrow" /></p>

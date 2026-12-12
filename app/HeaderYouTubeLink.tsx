@@ -1,6 +1,5 @@
 "use client";
 
-import { Play, Radio } from "lucide-react";
 import { useEffect, useState } from "react";
 
 const channel = "https://www.youtube.com/channel/UCRv0cynzjFgP-VIpN0n4yPA";
@@ -13,7 +12,7 @@ type LiveStatus = {
   watchUrl: string | null;
 };
 
-export default function YouTubeRibbon() {
+export default function HeaderYouTubeLink() {
   // Start with the safe fallback: show the channel link until the live check says otherwise.
   const [live, setLive] = useState<LiveStatus>({
     isLive: false,
@@ -37,34 +36,23 @@ export default function YouTubeRibbon() {
 
     checkLiveStatus();
     const timer = window.setInterval(checkLiveStatus, 60_000);
-    // Poll once a minute, then clear the timer when the ribbon disappears.
+    // Poll once a minute, then clear the timer when leaving the home page.
     return () => {
       active = false;
       window.clearInterval(timer);
     };
   }, []);
 
-  if (live.isLive && live.watchUrl) {
-    return (
-      <a
-        className="youtube-ribbon youtube-ribbon--live"
-        href={live.watchUrl}
-        target="_blank"
-        rel="noreferrer"
-        aria-label={`${live.title ?? "Solomon’s Porch"} — watch live on YouTube`}
-      >
-        <span className="live-pulse" aria-hidden="true" />
-        <strong>LIVE NOW</strong>
-        <span className="live-title">{live.title ?? "Solomon’s Porch is live"}</span>
-        <span className="ribbon-action">Watch the service →</span>
-      </a>
-    );
-  }
-
+  const liveUrl = live.isLive ? live.watchUrl : null;
   return (
-    <a className="youtube-ribbon" href={channel} target="_blank" rel="noreferrer">
-      <Play size={16} fill="currentColor" /> Watch Solomon’s Porch on YouTube
-      <span>YouTube channel →</span>
+    <a
+      className="header-youtube-link"
+      href={liveUrl ?? channel}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={liveUrl && live.title ? `Watch live on YouTube: ${live.title}` : undefined}
+    >
+      {liveUrl ? "Watch live on YouTube" : "Watch on YouTube"}
     </a>
   );
 }
