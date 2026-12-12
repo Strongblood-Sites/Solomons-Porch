@@ -13,8 +13,10 @@ CREATE TABLE IF NOT EXISTS directory_feedback (
   CHECK (kind != 'report' OR (listing_id IS NOT NULL AND state != 'approved'))
 );
 
+-- statement-breakpoint
 CREATE INDEX IF NOT EXISTS directory_feedback_queue ON directory_feedback(state, id DESC);
 
+-- statement-breakpoint
 CREATE TABLE IF NOT EXISTS directory_feedback_rate (
   bucket INTEGER NOT NULL,
   visitor TEXT NOT NULL,
@@ -22,6 +24,7 @@ CREATE TABLE IF NOT EXISTS directory_feedback_rate (
   PRIMARY KEY (bucket, visitor)
 );
 
+-- statement-breakpoint
 -- Approving and publishing happen in the same statement. An error in the
 -- listing insert leaves the submission pending.
 CREATE TRIGGER IF NOT EXISTS directory_feedback_approve
