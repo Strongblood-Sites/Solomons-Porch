@@ -8,11 +8,16 @@ import {
   DEFAULT_IMAGE_SIZES,
 } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
+import { directoryRequest } from "./directory-api";
+import { siteContentRequest, withPublishedSiteContent } from "./site-content";
 
 interface Env {
   // Bindings are services connected by the hosting platform, not normal files.
   ASSETS: Fetcher;
-  DB: D1Database;
+  DB?: D1Database;
+  ACCESS_TEAM_DOMAIN?: string;
+  ACCESS_AUD?: string;
+  ADMIN_EMAILS?: string;
   IMAGES: {
     input(stream: ReadableStream): {
       transform(options: Record<string, unknown>): {
@@ -38,6 +43,11 @@ const worker = {
     // Route optimized-image requests through Cloudflare's image service; send
     // every other URL to the regular Vinext page/router handler.
     const url = new URL(request.url);
+    const contentResponse = await siteContentRequest(request, env);
+    if (contentResponse) return contentResponse;
+
+    const directoryResponse = await directoryRequest(request, env);
+    if (directoryResponse) return directoryResponse;
 
     if (url.pathname === "/_vinext/image") {
       const allowedWidths = [...DEFAULT_DEVICE_SIZES, ...DEFAULT_IMAGE_SIZES];
@@ -56,7 +66,7 @@ const worker = {
       );
     }
 
-    return handler.fetch(request, env, ctx);
+    return handler.fetch(await withPublishedSiteContent(request, env.DB), env, ctx);
   },
 };
 

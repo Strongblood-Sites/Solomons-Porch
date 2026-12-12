@@ -1,8 +1,9 @@
+import { EditableText } from "../site-editor/SiteContent";
 import { ArrowLeft, Briefcase } from "lucide-react";
 
 // A short array of office names drives the repeated cards near the bottom.
 // `.map` is like a Python list comprehension or a C++ loop that builds output.
-const offices = ["Pastor", "Assistant Pastor", "Deacon", "Trustee", "Secretary-Treasurer"];
+const offices = [["team.pastor","team.pastorStatus"],["team.assistantPastor","team.assistantPastorStatus"],["team.deacon","team.deaconStatus"],["team.trustee","team.trusteeStatus"],["team.secretaryTreasurer","team.secretaryTreasurerStatus"]] as const;
 export default function Team() {
   return (
     <main className="inner-page">
@@ -18,15 +19,12 @@ export default function Team() {
         </a>
       </header>
       <section className="inner-hero">
-        <p className="eyebrow">Leadership & service</p>
-        <h1>Our Team</h1>
-        <p>
-          Those who minister and serve the local fellowship, together with the offices established
-          for the church.
-        </p>
+        <p className="eyebrow"><EditableText field="team.eyebrow" /></p>
+        <h1><EditableText field="team.title" /></h1>
+        <p><EditableText field="team.intro" /></p>
       </section>
       <section className="team-section">
-        <p className="section-number">Current ministry</p>
+        <p className="section-number"><EditableText field="team.ministryLabel" /></p>
         <div className="team-grid current">
           <a className="team-card" href="/team/eagle-wohali">
             <div className="portrait-placeholder team-photo">
@@ -36,8 +34,8 @@ export default function Team() {
               />
             </div>
             <div>
-              <h2>Eagle Wohali Jr.</h2>
-              <p>Minister</p>
+              <h2><EditableText field="team.eagleName" /></h2>
+              <p><EditableText field="team.eagleRole" /></p>
               <span>Read biography →</span>
             </div>
           </a>
@@ -46,30 +44,28 @@ export default function Team() {
               <img src="/job-wohali.jpeg" alt="Job Wohali preaching at Solomon’s Porch" />
             </div>
             <div>
-              <h2>Job Wohali</h2>
-              <p>Minister</p>
+              <h2><EditableText field="team.jobName" /></h2>
+              <p><EditableText field="team.jobRole" /></p>
               <span>Read biography →</span>
             </div>
           </a>
         </div>
       </section>
       <section className="team-section offices">
-        <p className="section-number">Church offices</p>
-        <h2>Positions of service</h2>
+        <p className="section-number"><EditableText field="team.officesLabel" /></p>
+        <h2><EditableText field="team.officesTitle" /></h2>
         <div className="office-grid">
-          {offices.map((o) => (
-            <article key={o}>
+          {offices.map(([name, status]) => (
+            <article key={name}>
               <Briefcase />
               <div>
-                <h3>{o}</h3>
-                <p>Vacant</p>
+                <h3><EditableText field={name} /></h3>
+                <p><EditableText field={status} /></p>
               </div>
             </article>
           ))}
         </div>
-        <p className="office-note">
-          These positions are shown now so the page is ready to reflect future appointments.
-        </p>
+        <p className="office-note"><EditableText field="team.officesNote" /></p>
       </section>
     </main>
   );

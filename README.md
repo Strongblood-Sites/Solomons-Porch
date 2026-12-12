@@ -22,6 +22,23 @@ church directory is a larger example.
 - `app/globals.css` and `app/additions.css` style the site.
 - `components/ui/` contains reusable UI building blocks; most are starter-library code, not directory logic.
 
+## Edit Site Pages
+
+Open `/admin` and choose **Edit site pages**. Pick a page and click its outlined text to edit.
+**Preview** shows the working copy without the text outlines. **Save draft** keeps the changes
+private, and **Publish site changes** makes all pending page edits public. The church directory
+has an **Edit listing** link for records stored in D1.
+
+The editor uses the directory's Cloudflare Access application and `DB` binding.
+Protect `/admin*` with that Access application. On the Worker, configure
+`ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, and `ADMIN_EMAILS`. For the manual GitHub deployment
+workflow, set the repository variable `DIRECTORY_D1_DATABASE_ID` to the existing D1 database ID.
+For a local build, pass the same variable in the build environment.
+
+Apply `database/migrations/0002_site_content.sql` to the existing D1 database before deploying the
+editor. For a new database, apply `0001_directory.sql` first. The editor starts with the page text
+from the repository and stores subsequent changes in D1.
+
 ## A Quick Guide for Python and C++ Programmers
 
 The website uses TypeScript and React. TypeScript adds checks to JavaScript, and JSX is the
