@@ -90,9 +90,6 @@ function churchDetails(input: Input) {
   if (!details.name || !details.city || !details.country) {
     throw new Error("Enter the church name, city or locality, and country.");
   }
-  if (!details.website && !details.email && !details.phones_json.length) {
-    throw new Error("Enter a church website, email address, or phone number.");
-  }
   for (const address of [details.email, details.submitter_email]) {
     if (address && !emailAddress.test(address)) throw new Error("Enter a valid email address.");
   }

@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'database/migrations/0003_directory_feedback.sql'
+      - 'app/directory/DirectoryFeedback.tsx'
   pull_request:
     paths:
       - 'app/**'
