@@ -4,7 +4,7 @@ import { isSiteAdmin, type AdminAccessEnv } from "./admin-access";
 import { directoryFields, validateDirectoryListing } from "./directory-api";
 
 interface MailBinding {
-  send(message: { from: string; to: string; subject: string; text: string }): Promise<unknown>;
+  send(message: { from: string; to: string[]; subject: string; text: string }): Promise<unknown>;
 }
 
 export interface FeedbackEnv extends AdminAccessEnv {
@@ -141,7 +141,8 @@ async function reserveFeedback(db: D1DatabaseSession, request: Request) {
 }
 
 async function notify(db: D1DatabaseSession, env: FeedbackEnv, id: number) {
-  if (!env.DIRECTORY_EMAIL || !env.DIRECTORY_EMAIL_TO) {
+  const recipients = (env.DIRECTORY_EMAIL_TO ?? "").split(",").map(address => address.trim()).filter(Boolean);
+  if (!env.DIRECTORY_EMAIL || !recipients.length) {
     await db.prepare("UPDATE directory_feedback SET notification = 'failed' WHERE id = ? AND notification = 'pending'")
       .bind(id).run();
     return;
@@ -164,7 +165,7 @@ async function notify(db: D1DatabaseSession, env: FeedbackEnv, id: number) {
   try {
     await env.DIRECTORY_EMAIL.send({
       from: "directory@solomonsporchchurch.com",
-      to: env.DIRECTORY_EMAIL_TO,
+      to: recipients,
       subject: report ? "Solomon’s Porch directory listing report" : "Solomon’s Porch church submission",
       text: [...body, "", "Review in site administration:", review].join("\n"),
     });

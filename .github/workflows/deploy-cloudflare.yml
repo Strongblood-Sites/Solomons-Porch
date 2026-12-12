@@ -8,6 +8,7 @@ on:
       - 'database/migrations/0003_directory_feedback.sql'
       - 'app/directory/DirectoryFeedback.tsx'
       - 'worker/directory-admin.ts'
+      - 'worker/directory-feedback.ts'
   pull_request:
     paths:
       - 'app/**'
@@ -71,10 +72,10 @@ jobs:
             if (!config.d1_databases?.some((binding) => binding.binding === "DB")) {
               throw new Error("Set DIRECTORY_D1_DATABASE_ID before deploying.");
             }
-            const recipient = process.env.DIRECTORY_EMAIL_TO;
-            if (recipient) {
-              config.send_email = [{ name: "DIRECTORY_EMAIL", destination_address: recipient }];
-              config.vars = { ...config.vars, DIRECTORY_EMAIL_TO: recipient };
+            const recipients = (process.env.DIRECTORY_EMAIL_TO ?? "").split(",").map(address => address.trim()).filter(Boolean);
+            if (recipients.length) {
+              config.send_email = [{ name: "DIRECTORY_EMAIL", allowed_destination_addresses: recipients }];
+              config.vars = { ...config.vars, DIRECTORY_EMAIL_TO: recipients.join(",") };
             }
             writeFileSync(path, JSON.stringify(config, null, 2) + "\n");
           '

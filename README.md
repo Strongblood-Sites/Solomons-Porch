@@ -50,9 +50,9 @@ feedback tables and approval trigger from `database/migrations/0003_directory_fe
 The migration keeps existing directory listings and site edits in place.
 
 For notifications, onboard `solomonsporchchurch.com` under Cloudflare Email Sending and
-verify the recipient in Cloudflare if using the Workers Free plan. Set the GitHub Actions
-repository variable `DIRECTORY_EMAIL_TO` to that address and deploy again. The workflow
-binds the email service to that recipient. Reports and submissions are saved in D1 if
+verify each recipient in Cloudflare if using the Workers Free plan. Set the GitHub Actions
+repository variable `DIRECTORY_EMAIL_TO` to one address or a comma-separated list, then deploy.
+The workflow restricts the email binding to those recipients. Reports and submissions are saved in D1 if
 an email fails.
 
 ## A Quick Guide for Python and C++ Programmers
