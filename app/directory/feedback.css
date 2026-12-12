@@ -1,0 +1,77 @@
+.feedback-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+  padding: 0.25rem 0;
+  font: inherit;
+}
+
+.feedback-dialog {
+  width: min(42rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  overflow: auto;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 1rem;
+  padding: clamp(1rem, 4vw, 2rem);
+  background: var(--cream, Canvas);
+  color: var(--ink, CanvasText);
+  overscroll-behavior: contain;
+}
+
+.feedback-dialog::backdrop { background: rgb(0 0 0 / 55%); }
+
+.feedback-dialog-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.feedback-dialog-heading h2 { margin: 0; }
+
+.feedback-close {
+  background: transparent;
+  border: 1px solid currentColor;
+  color: inherit;
+  border-radius: 50%;
+  padding: 0.5rem;
+  line-height: 0;
+  cursor: pointer;
+}
+
+.feedback-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.9rem 1.1rem;
+}
+
+.feedback-form label { display: grid; gap: 0.32rem; }
+.feedback-form p { margin: 0; }
+.feedback-wide { grid-column: 1 / -1; }
+.feedback-hidden { display: none; }
+
+.feedback-form input:not([type="checkbox"]),
+.feedback-form textarea {
+  width: 100%;
+  color: inherit;
+  background: var(--paper, Field);
+  border: 1px solid color-mix(in srgb, currentColor 36%, transparent);
+  border-radius: 0.4rem;
+  padding: 0.55rem 0.65rem;
+  font: inherit;
+}
+
+.feedback-form textarea { resize: vertical; }
+.feedback-form .feedback-affirmation { grid-template-columns: auto 1fr; align-items: start; gap: 0.6rem; }
+.feedback-affirmation input { margin-top: 0.25rem; width: 1rem; height: 1rem; accent-color: var(--gold); }
+.feedback-required, .feedback-error { color: #aa241d; }
+[data-theme="dark"] :is(.feedback-required, .feedback-error) { color: #ffaba6; }
+.feedback-dialog button:disabled { opacity: 0.6; cursor: wait; }
