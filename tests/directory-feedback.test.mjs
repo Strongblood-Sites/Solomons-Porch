@@ -87,9 +87,13 @@ test("stores feedback, sends notices, and publishes only approved church details
   const review = "/admin/api/directory/feedback";
   const candidate = {
     kind: "submission", name: "Test fellowship", city: "Athol", country: "United States",
-    affirmation: true,
+    email: "church@example.test", submitter_email: "private@example.test", affirmation: true,
+    services: "Sunday 11:00 AM\nWednesday 7:00 PM",
   };
   assert.equal((await call(feedback, { body: { ...candidate, affirmation: false } })).status, 400);
+  const missingContact = await call(feedback, { body: { ...candidate, email: "" } });
+  assert.equal(missingContact.status, 400);
+  assert.match(missingContact.data.error, /website, email address, or phone number/);
   assert.equal((await call(feedback, { body: { ...candidate, email: "", website: "javascript:alert(1)" } })).status, 400);
   assert.equal((await call(feedback, { body: candidate, origin: "https://other.example" })).status, 403);
   assert.equal((await call(review)).status, 403);
@@ -108,12 +112,10 @@ test("stores feedback, sends notices, and publishes only approved church details
   assert.equal(queue.data.count, 2);
   const submission = queue.data.items.find(item => item.kind === "submission");
   assert.equal(submission.notification, "sent");
-  assert.equal(submission.payload.website, "");
-  assert.equal(submission.payload.email, "");
-  assert.deepEqual(submission.payload.phones_json, []);
+  assert.equal(submission.payload.submitter_email, "private@example.test");
   const entry = {
     ...submission.payload, name: "Edited fellowship", city: "Athol", country: "United States",
-    email: "church@example.test", status: "Community submission, reviewed", latitude: 47.9, longitude: -116.7,
+    status: "Community submission, reviewed", latitude: 47.9, longitude: -116.7,
   };
   const approve = { admin: true, body: { action: "approve", id: submission.id, entry } };
   assert.equal((await call(review, { ...approve, body: { ...approve.body, entry: { ...entry, latitude: "" } } })).status, 400);
@@ -129,10 +131,9 @@ test("stores feedback, sends notices, and publishes only approved church details
   assert.equal((await call(review, { admin: true })).data.count, 0);
 
   env.DIRECTORY_EMAIL.send = async () => { throw new Error("Mail unavailable"); };
-  assert.equal((await call(feedback, { body: { ...candidate, submitter_email: "private@example.test" } })).status, 201);
+  assert.equal((await call(feedback, { body: candidate })).status, 201);
   const queued = (await call(review, { admin: true })).data.items[0];
   assert.equal(queued.notification, "failed");
-  assert.equal(queued.payload.submitter_email, "private@example.test");
   env.DIRECTORY_EMAIL.send = async message => { sent.push(message); };
   assert.equal((await call(review, { admin: true, body: { action: "retry-email", id: queued.id } })).status, 200);
   assert.equal((await call(review, { admin: true })).data.items[0].notification, "sent");
