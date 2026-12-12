@@ -1,3 +1,4 @@
+import feedbackMigration from "../database/migrations/0003_directory_feedback.sql?raw";
 import { churchAffirmation, feedbackAdminEndpoint, feedbackEndpoint } from "../app/directory/feedback";
 import { isSiteAdmin, type AdminAccessEnv } from "./admin-access";
 import { directoryFields, validateDirectoryListing } from "./directory-api";
@@ -108,6 +109,16 @@ function churchDetails(input: Input) {
     throw new Error("Enter up to 30 service times, with up to 500 characters per line.");
   }
   return details;
+}
+
+async function ensureFeedbackSchema(db: D1DatabaseSession) {
+  // The trigger is installed last. The batch creates the schema atomically
+  // using the Worker binding, so deployment credentials need no D1 API access.
+  const installed = await db.prepare(
+    "SELECT 1 FROM sqlite_master WHERE type = 'trigger' AND name = 'directory_feedback_approve'",
+  ).first();
+  if (installed) return;
+  await db.batch(feedbackMigration.trim().split(/^-- statement-breakpoint$/m).map(sql => db.prepare(sql.trim())));
 }
 
 async function reserveFeedback(db: D1DatabaseSession, request: Request) {
@@ -250,6 +261,7 @@ export async function directoryFeedbackRequest(
   try {
     const db = env.DB.withSession("first-primary");
     if (request.method === "GET") {
+      await ensureFeedbackSchema(db);
       const count = await db.prepare(
         "SELECT count(*) AS count FROM directory_feedback WHERE state = 'pending'",
       ).first<number>("count");
@@ -273,6 +285,7 @@ export async function directoryFeedbackRequest(
     }
     const input = await readInput(request);
     if (!input) return json({ error: "Invalid or oversized form." }, 400);
+    await ensureFeedbackSchema(db);
     const schedule = (id: number) => ctx.waitUntil(notify(env.DB!.withSession("first-primary"), env, id).catch(() => {}));
     return await (admin ? adminReview(db, input, id => notify(db, env, id)) : submit(db, input, request, schedule));
   } catch (error) {

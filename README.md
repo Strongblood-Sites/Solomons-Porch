@@ -45,10 +45,9 @@ Visitors can report a directory listing or submit a church. Admins review both u
 **Pending submissions and reports** at `/admin`. Review a church to prefill the directory
 form. Verify the coordinates and select **Approve and publish** to add it.
 
-Production uses the existing `DB` binding. The deploy workflow applies
-`database/migrations/0003_directory_feedback.sql` before publishing. If applying SQL
-manually, run the complete file against the same database and select
-`feedback_schema_ready` when starting the deploy workflow.
+Production uses the existing `DB` binding. The first feedback request creates the
+feedback tables and approval trigger from `database/migrations/0003_directory_feedback.sql`.
+The migration keeps existing directory listings and site edits in place.
 
 For notifications, onboard `solomonsporchchurch.com` under Cloudflare Email Sending and
 verify the recipient in Cloudflare if using the Workers Free plan. Set the GitHub Actions

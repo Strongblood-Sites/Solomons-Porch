@@ -7,9 +7,7 @@ test("stores feedback, sends notices, and publishes only approved church details
   const { default: worker } = await import("../dist/server/index.js");
   const sqlite = new DatabaseSync(":memory:");
   t.after(() => sqlite.close());
-  for (const migration of ["0001_directory.sql", "0003_directory_feedback.sql", "0003_directory_feedback.sql"]) {
-    sqlite.exec(await readFile(new URL("../database/migrations/" + migration, import.meta.url), "utf8"));
-  }
+  sqlite.exec(await readFile(new URL("../database/migrations/0001_directory.sql", import.meta.url), "utf8"));
 
   const certOrigin = "https://example.cloudflareaccess.com";
   const email = "admin@example.test";
@@ -26,23 +24,36 @@ test("stores feedback, sends notices, and publishes only approved church details
   const token = claims + "." + Buffer.from(signature).toString("base64url");
 
   function prepare(sql, ...args) {
-    const statement = sqlite.prepare(sql);
     return {
       bind: (...values) => prepare(sql, ...values),
       first: async (field) => {
-        const row = statement.get(...args);
+        const row = sqlite.prepare(sql).get(...args);
         return field ? row?.[field] ?? null : row ?? null;
       },
       run: async () => {
-        const result = statement.run(...args);
+        const result = sqlite.prepare(sql).run(...args);
         return { meta: { changes: result.changes, last_row_id: result.lastInsertRowid } };
       },
-      all: async () => ({ results: statement.all(...args) }),
+      all: async () => ({ results: sqlite.prepare(sql).all(...args) }),
     };
   }
 
   const sent = [];
-  const db = { prepare, batch: async statements => Promise.all(statements.map(statement => statement.run())) };
+  const db = {
+    prepare,
+    async batch(statements) {
+      sqlite.exec("BEGIN");
+      try {
+        const result = [];
+        for (const statement of statements) result.push(await statement.run());
+        sqlite.exec("COMMIT");
+        return result;
+      } catch (error) {
+        sqlite.exec("ROLLBACK");
+        throw error;
+      }
+    },
+  };
   const env = {
     DB: { ...db, withSession: () => db },
     DIRECTORY_EMAIL_TO: email,
