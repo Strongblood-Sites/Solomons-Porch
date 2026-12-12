@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
-import { churchAffirmation, feedbackEndpoint } from "./feedback";
+import { churchAffirmation, directoryBeliefs, feedbackEndpoint } from "./feedback";
 
 export type FeedbackForm = { kind: "submission" } | { kind: "report"; id: number; name: string };
 
@@ -101,10 +101,26 @@ export default function DirectoryFeedback({ request, close }: { request: Feedbac
           {report ? (
             <>
               <p className="feedback-wide">{report.name}</p>
-              <label className="feedback-wide">
-                <span>Why are you reporting this? <Required /></span>
-                <textarea name="reason" rows={5} required maxLength={2000} />
-              </label>
+              <div className="feedback-wide feedback-report-fields">
+                <label htmlFor="feedback-reason">
+                  <span>Why are you reporting this church? <Required /></span>
+                </label>
+                <p id="feedback-reason-help">
+                  Please include your reasons you believe it should be taken down (i.e. does not believe the Message, holds to strange doctrines). We do not want to judge anyone but also do not want to endorse things we do not believe in.
+                </p>
+                <p>{directoryBeliefs}</p>
+                <p>
+                  We believe these Doctrines, and (to the best of our knowledge), so do the churches listed in our directory. If your church is listed in this directory but does not ascribe to our Doctrines, please include that in your report and we will remove the church from our directory if you so desire.
+                </p>
+                <textarea
+                  id="feedback-reason"
+                  name="reason"
+                  rows={5}
+                  required
+                  maxLength={2000}
+                  aria-describedby="feedback-reason-help"
+                />
+              </div>
             </>
           ) : (
             <>
@@ -127,6 +143,7 @@ export default function DirectoryFeedback({ request, close }: { request: Feedbac
                 <span>Service times (one per line)</span>
                 <textarea name="services" rows={3} maxLength={2000} />
               </label>
+              <p className="feedback-wide">{directoryBeliefs}</p>
               <label className="feedback-wide feedback-affirmation">
                 <input name="affirmation" type="checkbox" required />
                 <span>{churchAffirmation} <Required /></span>
