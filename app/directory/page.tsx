@@ -48,7 +48,7 @@ const churches: ChurchListing[] = [
     website: "/",
     contact: "Call or text 208-920-0990 for location details",
     phones: ["208-920-0990"],
-    services: ["Sunday · 11:00 AM PT", "Wednesday Tape Service · 6:30 PM PT"],
+    services: ["Sunday · 11:00 AM PT"],
   },
   {
     name: "Grace Tabernacle",
