@@ -9,9 +9,10 @@ on:
       - 'app/directory/DirectoryFeedback.tsx'
       - 'app/SiteHeader.tsx'
       - 'app/page.tsx'
-      - 'app/site-editor/content.ts'
-      - 'worker/directory-admin.ts'
-      - 'worker/directory-feedback.ts'
+      - 'app/site-editor/**'
+      - 'worker/**'
+      - 'tests/site-content.test.mjs'
+      - '.github/workflows/deploy-cloudflare.yml'
   pull_request:
     paths:
       - 'app/**'
@@ -63,6 +64,9 @@ jobs:
         run: npm run build
         env:
           DIRECTORY_D1_DATABASE_ID: ${{ vars.DIRECTORY_D1_DATABASE_ID }}
+
+      - name: Verify publishing and cache behavior
+        run: node --test tests/site-content.test.mjs
 
       - name: Name the standalone Worker
         run: |
