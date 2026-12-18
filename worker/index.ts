@@ -11,6 +11,7 @@ import handler from "vinext/server/app-router-entry";
 import { directoryRequest } from "./directory-api";
 import { directoryFeedbackRequest, type FeedbackEnv } from "./directory-feedback";
 import { siteContentRequest, withPublishedSiteContent } from "./site-content";
+import { editorPages } from "../app/site-editor/content";
 
 interface Env extends FeedbackEnv {
   // Bindings are services connected by the hosting platform, not normal files.
@@ -66,7 +67,35 @@ const worker = {
       );
     }
 
-    return handler.fetch(await withPublishedSiteContent(request, env.DB), env, ctx);
+    const path = url.pathname.replace(/\/$/, "") || "/";
+    const isEditablePage = (request.method === "GET" || request.method === "HEAD") &&
+      editorPages.some(([page]) => page === path);
+
+    // An editable page is rendered from the latest published D1 content, not
+    // from a static build. Do not let an older browser validator return a 304.
+    if (isEditablePage) {
+      const requestHeaders = new Headers(request.headers);
+      requestHeaders.delete("If-None-Match");
+      requestHeaders.delete("If-Modified-Since");
+      request = new Request(request, { headers: requestHeaders });
+    }
+
+    const response = await handler.fetch(await withPublishedSiteContent(request, env.DB), env, ctx);
+    if (!isEditablePage) return response;
+
+    // Cover both the document and any router payload for this URL. Leave
+    // images, fonts, scripts, stylesheets and unrelated endpoints unchanged.
+    const responseHeaders = new Headers(response.headers);
+    responseHeaders.set("Cache-Control", "private, no-store, no-cache, max-age=0, must-revalidate");
+    responseHeaders.set("CDN-Cache-Control", "no-store");
+    responseHeaders.set("Cloudflare-CDN-Cache-Control", "no-store");
+    responseHeaders.delete("ETag");
+    responseHeaders.delete("Last-Modified");
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: responseHeaders,
+    });
   },
 };
 
