@@ -95,9 +95,28 @@ test("authorizes edits, isolates drafts, and publishes site text with a revision
   assert.deepEqual(await published.json(), { revision: 2, draft: null, published: draft });
   const publicPage = await render();
   assert.equal(publicPage.status, 200);
+  assert.match(publicPage.headers.get("Cache-Control"), /\bno-store\b/);
+  assert.equal(publicPage.headers.get("CDN-Cache-Control"), "no-store");
+  assert.equal(publicPage.headers.get("Cloudflare-CDN-Cache-Control"), "no-store");
+  assert.equal(publicPage.headers.get("ETag"), null);
+  assert.equal(publicPage.headers.get("Last-Modified"), null);
   const home = await publicPage.text();
   assert.match(home, /<h1>Draft text<\/h1>/);
   assert.match(home, /class="header-youtube-link"[^>]*>Watch on YouTube<\/a>/);
   assert.match(home, /class="announcement-banner"/);
   assert.doesNotMatch(home, /class="youtube-ribbon/);
+
+  // A returning visitor must receive newly published text even if the
+  // browser retained validators from an older version of the public page.
+  const updated = { ...draft, "home.title": "Latest published text" };
+  const republished = await send("PUT", { action: "publish", revision: 2, values: updated });
+  assert.equal(republished.status, 200);
+  const refreshed = await render({
+    "If-None-Match": '"old-version"',
+    "If-Modified-Since": "Wed, 01 Jan 2025 00:00:00 GMT",
+  });
+  assert.equal(refreshed.status, 200);
+  assert.match(refreshed.headers.get("Cache-Control"), /\bno-store\b/);
+  assert.match(await refreshed.text(), /<h1>Latest published text<\/h1>/);
+
 });
