@@ -61,6 +61,14 @@ export async function directoryRequest(req:Request,env:DirectoryEnv):Promise<Res
       const rows=await env.DB.prepare("SELECT * FROM directory_entries ORDER BY id").all<Row>();
       return json({entries:rows.results.map(r=>({...r,phones_json:JSON.parse(String(r.phones_json)),services_json:JSON.parse(String(r.services_json))}))});
     }
+    if(req.method==="DELETE"){
+      if(req.headers.get("Origin")!==url.origin)return json({error:"Invalid origin"},403);
+      const id=Number(url.searchParams.get("id"));
+      if(!Number.isSafeInteger(id)||id<1)return json({error:"Invalid record ID"},400);
+      const result=await env.DB.prepare("DELETE FROM directory_entries WHERE id=?").bind(id).run();
+      if(result.meta.changes===0)return json({error:"Record not found"},404);
+      return json({ok:true,id});
+    }
     if(req.method!=="POST")return json({error:"Method not allowed"},405);
     // Same-origin JSON only; avoids cross-site form submission and CSRF.
     if(req.headers.get("Origin")!==url.origin||!req.headers.get("Content-Type")?.startsWith("application/json"))return json({error:"Invalid origin or request format"},403);
