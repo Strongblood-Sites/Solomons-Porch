@@ -304,10 +304,11 @@ function csvRecord(row,rowNumber){
  for(const key of fields){
    if(!Object.prototype.hasOwnProperty.call(row,key))continue;
    const value=row[key];
+   if(existing&&(key==="latitude"||key==="longitude")&&String(value).trim()==="")continue;
    input[key]=key==="phones_json"||key==="services_json"?csvList(value):key==="is_published"?Number(String(value).trim()||"1"):value;
  }
  if(!input.name||!input.city||!input.country)throw Error("Row "+rowNumber+": name, city, and country are required.");
- if(input.latitude===""||input.longitude==="")throw Error("Row "+rowNumber+": latitude and longitude are required for new or updated listings.");
+ if(!existing&&(input.latitude===""||input.longitude===""))throw Error("Row "+rowNumber+": latitude and longitude are required for new listings.");
  return {input,action:existing?"update":"add",name:input.name};
 }
 async function previewCsv(){
