@@ -183,7 +183,7 @@ function commandPairs(parts){
  return result;
 }
 function tokenizeCommand(text){
- return (text.match(/(?:[^\s"]+|"[^"]*")+/g)||[]).map(token=>token.replace(/^"|"$/g,""));
+ return (text.match(/(?:[^\s=]+=(?:"[^"]*"|'[^']*'|[^\s]+)|"[^"]*"|'[^']*'|[^\s]+)/g)||[]);
 }
 async function saveConsoleRecord(input){
  const response=await fetch("/admin/api/directory",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(input)});
