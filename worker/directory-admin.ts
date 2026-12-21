@@ -3,10 +3,15 @@ export const adminHtml = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Solomon’s Porch | Administration</title>
 <style>
-:root{color-scheme:light dark;font-family:system-ui,sans-serif;background:Canvas;color:CanvasText}*{box-sizing:border-box}body{margin:0}header,main{max-width:1100px;margin:auto;padding:20px}header{border-bottom:1px solid #8885;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}h1,h2{margin:0 0 12px}a{color:LinkText}button,input,textarea,select{font:inherit;border:1px solid #8888;border-radius:7px;padding:10px;background:Field;color:FieldText}button{cursor:pointer}button.primary{background:#235e82;color:white}button:disabled{opacity:.6}label{display:flex;flex-direction:column;gap:5px;font-size:14px}form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:13px;padding:18px;border:1px solid #8885;border-radius:12px;margin:15px 0}form h2,.wide{grid-column:1/-1}.actions{display:flex;flex-wrap:wrap;gap:8px}.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.toolbar input{flex:1;min-width:180px}table{width:100%;border-collapse:collapse}th,td{padding:10px;text-align:left;border-bottom:1px solid #8885;vertical-align:top}.table-wrap{overflow:auto}#message{white-space:pre-wrap;min-height:1.5em}#message.error{color:#dc2626}small{opacity:.8}textarea{resize:vertical}[hidden]{display:none!important}#review{border:1px solid #8885;border-radius:12px;padding:12px;margin:0 0 18px}#review summary{font-weight:700;cursor:pointer}#feedback-items article{padding:12px 0;border-top:1px solid #8885}#feedback-items p{margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere}#review-more{margin-top:10px}
+:root{color-scheme:light dark;font-family:system-ui,sans-serif;background:Canvas;color:CanvasText}*{box-sizing:border-box}body{margin:0}header,main{max-width:1100px;margin:auto;padding:20px}header{border-bottom:1px solid #8885;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}h1,h2{margin:0 0 12px}a{color:LinkText}button,input,textarea,select{font:inherit;border:1px solid #8888;border-radius:7px;padding:10px;background:Field;color:FieldText}button{cursor:pointer}button.primary{background:#235e82;color:white}button:disabled{opacity:.6}label{display:flex;flex-direction:column;gap:5px;font-size:14px}form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:13px;padding:18px;border:1px solid #8885;border-radius:12px;margin:15px 0}form h2,.wide{grid-column:1/-1}.actions{display:flex;flex-wrap:wrap;gap:8px}.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.toolbar input{flex:1;min-width:180px}table{width:100%;border-collapse:collapse}th,td{padding:10px;text-align:left;border-bottom:1px solid #8885;vertical-align:top}.table-wrap{overflow:auto}#message{white-space:pre-wrap;min-height:1.5em}#message.error{color:#dc2626}small{opacity:.8}textarea{resize:vertical}[hidden]{display:none!important}#command-console{border:1px solid #8885;border-radius:12px;padding:12px;margin:14px 0}#command-console summary{font-weight:700;cursor:pointer}#console-output{white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto;padding:12px;border-radius:8px;background:CanvasText;color:Canvas;font:13px/1.5 ui-monospace,Consolas,monospace}#review{border:1px solid #8885;border-radius:12px;padding:12px;margin:0 0 18px}#review summary{font-weight:700;cursor:pointer}#feedback-items article{padding:12px 0;border-top:1px solid #8885}#feedback-items p{margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere}#review-more{margin-top:10px}
 </style></head><body>
 <header><div><h1>Solomon’s Porch</h1><small>Private site administration</small></div><div class="actions"><a href="/?edit=1">Edit site pages</a><a href="/directory?edit=1">Edit directory page</a><a href="/directory">Public directory</a><a href="/cdn-cgi/access/logout">Sign out</a></div></header>
 <main><h2>Church directory</h2><p>Add, edit or unpublish churches and VGR offices. Changes are stored in D1.</p><div id="message" role="status" aria-live="polite"></div>
+<details id="command-console"><summary>Directory command console</summary>
+<p>Use commands to search, add, edit, publish, hide, or remove listings. CSV imports show a preview before saving.</p>
+<div class="toolbar"><input id="command" type="text" placeholder="help" aria-label="Directory command"><button type="button" id="run-command" class="primary">Run command</button></div>
+<div class="toolbar"><input id="csv-file" type="file" accept=".csv,text/csv"><button type="button" id="csv-preview">Preview CSV</button><button type="button" id="csv-apply" disabled>Apply CSV changes</button></div>
+<pre id="console-output" role="status" aria-live="polite"></pre></details>
 <details id="review"><summary id="pending-count">Pending submissions and reports</summary>
 <p id="review-status" role="status"></p><div id="feedback-items"></div><button type="button" id="review-more" hidden>Load older items</button></details>
 <div class="toolbar"><input id="search" type="search" placeholder="Filter by church, location, pastor or source" aria-label="Filter directory"><button type="button" id="new" class="primary">Add record</button><button type="button" id="export">Export CSV</button></div>
@@ -140,6 +145,199 @@ $("export").addEventListener("click",()=>{
  const csv=[cols.map(cell).join(","),...records.map(r=>cols.map(k=>cell(r[k])).join(","))].join("\\r\\n");
  const url=URL.createObjectURL(new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="solomons-porch-directory.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
+
+const consoleOutput=$("console-output");
+let csvPlan=[];
+function commandPrint(value){consoleOutput.textContent=typeof value==="string"?value:JSON.stringify(value,null,2);}
+function byId(id){return records.find(row=>Number(row.id)===Number(id));}
+function csvList(value){
+ const text=String(value??"").trim();
+ if(!text)return [];
+ try{const parsed=JSON.parse(text);if(Array.isArray(parsed))return parsed.map(x=>String(x).trim()).filter(Boolean);}catch{}
+ return text.split(/[;|\\r\\n]+/).map(x=>x.trim()).filter(Boolean);
+}
+const aliases={lat:"latitude",lng:"longitude",zip:"postal_code",postal:"postal_code",phone:"phones_json",phones:"phones_json",service:"services_json",services:"services_json",source:"source_name"};
+function fieldName(name){const key=name.trim().toLowerCase().replace(/-/g,"_");return aliases[key]||key;}
+function recordPayload(record){
+ const out={};
+ for(const key of fields){
+   const value=record?.[key];
+   out[key]=key==="phones_json"||key==="services_json"
+     ? (Array.isArray(value)?value:csvList(value))
+     : key==="is_published"?Number(value??1):String(value??"");
+ }
+ return out;
+}
+function commandPairs(parts){
+ const result={};
+ for(const token of parts){
+   const at=token.indexOf("=");
+   if(at<1)throw Error("Use field=value. Put spaces inside values in quotation marks.");
+   const key=fieldName(token.slice(0,at));
+   let value=token.slice(at+1);
+   if(value.startsWith('"')&&value.endsWith('"'))value=value.slice(1,-1);
+   if(value.startsWith("'")&&value.endsWith("'"))value=value.slice(1,-1);
+   if(!fields.includes(key))throw Error("Unknown field: "+key);
+   result[key]=(key==="phones_json"||key==="services_json")?csvList(value):key==="is_published"?Number(value):value;
+ }
+ return result;
+}
+function tokenizeCommand(text){
+ return (text.match(/(?:[^\\s=]+=(?:"[^"]*"|'[^']*'|[^\\s]+)|"[^"]*"|'[^']*'|[^\\s]+)/g)||[]);
+}
+async function saveConsoleRecord(input){
+ const response=await fetch("/admin/api/directory",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(input)});
+ const data=await response.json();
+ if(!response.ok)throw Error(data.error||"Save failed.");
+ return data;
+}
+async function runCommand(){
+ const parts=tokenizeCommand($("command").value.trim());
+ if(!parts.length)return;
+ const verb=parts.shift().toLowerCase();
+ try{
+   if(verb==="help"){
+     commandPrint([
+       "list [words]                 Find listings",
+       "show ID                      Show a listing",
+       'add name="..." city="..." country="..." latitude=... longitude=... [field="value"]',
+       'set ID field="value" [field="value"]',
+       "hide ID                      Unpublish a listing",
+       "publish ID                   Publish a listing",
+       "remove ID                    Permanently remove after confirmation",
+       "import                       Preview the selected CSV",
+       "import apply                 Apply the previewed CSV"
+     ].join("\\n"));
+     return;
+   }
+   if(verb==="list"||verb==="find"){
+     const term=parts.join(" ").toLowerCase();
+     const found=records.filter(row=>!term||[row.name,row.city,row.state,row.country,row.pastor,row.contact,row.website].join(" ").toLowerCase().includes(term));
+     commandPrint(found.slice(0,100).map(row=>row.id+" | "+row.name+" | "+[row.city,row.state,row.country].filter(Boolean).join(", ")+(row.is_published?" | published":" | draft")).join("\\n")||"No matching listings.");
+     return;
+   }
+   if(verb==="show"){
+     const record=byId(parts[0]);
+     if(!record)throw Error("No listing with that ID.");
+     commandPrint(record);
+     return;
+   }
+   if(verb==="add"){
+     const input={...commandPairs(parts)};
+     input.kind=input.kind||"church";input.status=input.status||"Self-identified listing";input.is_published=input.is_published??1;
+     input.phones_json=input.phones_json||[];input.services_json=input.services_json||[];
+     const result=await saveConsoleRecord(input);
+     await load();commandPrint("Added listing #"+result.id+".");
+     return;
+   }
+   if(verb==="set"||verb==="update"){
+     const id=Number(parts.shift()),record=byId(id);
+     if(!record)throw Error("No listing with that ID.");
+     if(!Number.isSafeInteger(id)||id<1)throw Error("Enter a valid listing ID.");
+     const input={id,...recordPayload(record),...commandPairs(parts)};
+     const result=await saveConsoleRecord(input);
+     await load();commandPrint("Updated listing #"+result.id+".");
+     return;
+   }
+   if(verb==="hide"||verb==="publish"){
+     const id=Number(parts[0]),record=byId(id);
+     if(!record)throw Error("No listing with that ID.");
+     const result=await saveConsoleRecord({id,...recordPayload(record),is_published:verb==="publish"?1:0});
+     await load();commandPrint((verb==="publish"?"Published":"Unpublished")+" listing #"+result.id+".");
+     return;
+   }
+   if(verb==="remove"||verb==="delete"){
+     const id=Number(parts[0]),record=byId(id);
+     if(!Number.isSafeInteger(id)||id<1||!record)throw Error("Enter an existing listing ID.");
+     if(!confirm("Permanently remove "+record.name+" (#"+id+") from the directory?"))return;
+     const response=await fetch("/admin/api/directory?id="+encodeURIComponent(id),{method:"DELETE"});
+     const data=await response.json();
+     if(!response.ok)throw Error(data.error||"Remove failed.");
+     await load();commandPrint("Removed listing #"+id+".");
+     return;
+   }
+   if(verb==="import"){
+     if(parts[0]?.toLowerCase()==="apply"){await applyCsv();return;}
+     await previewCsv();return;
+   }
+   throw Error("Unknown command. Enter help to see the commands.");
+ }catch(error){commandPrint("Error: "+(error instanceof Error?error.message:String(error)));}
+}
+function parseCsv(text){
+ const rows=[];let row=[],cell="",quoted=false;
+ text=String(text).replace(/^\\uFEFF/,"");
+ for(let i=0;i<text.length;i++){
+   const ch=text[i];
+   if(quoted){
+     if(ch==='"'&&text[i+1]==='"'){cell+='"';i++;}
+     else if(ch==='"')quoted=false;
+     else cell+=ch;
+   }else if(ch==='"')quoted=true;
+   else if(ch===","){row.push(cell);cell="";}
+   else if(ch==="\\n"){row.push(cell);rows.push(row);row=[];cell="";}
+   else if(ch!=="\\r")cell+=ch;
+ }
+ row.push(cell);
+ if(row.some(value=>value!=="")||rows.length===0)rows.push(row);
+ if(quoted)throw Error("The CSV has an unmatched quotation mark.");
+ const headers=rows.shift().map(header=>fieldName(header.replace(/^\\uFEFF/,"").trim()));
+ if(!headers.length||!headers.some(header=>header==="name"))throw Error("CSV needs a name column.");
+ if(new Set(headers).size!==headers.length)throw Error("CSV has duplicate column names.");
+ return rows.filter(values=>values.some(value=>value.trim()!=="")).map(values=>{
+   const result={};
+   headers.forEach((header,index)=>{if(fields.includes(header)||header==="id")result[header]=values[index]??"";});
+   return result;
+ });
+}
+function csvRecord(row,rowNumber){
+ const id=String(row.id??"").trim();
+ let existing=id?byId(Number(id)):null;
+ if(id&&!existing)throw Error("Row "+rowNumber+": listing ID "+id+" was not found.");
+ if(!existing&&row.name&&row.city&&row.country){
+   const matches=records.filter(item=>item.kind===(row.kind||"church")&&item.name.trim().toLowerCase()===row.name.trim().toLowerCase()&&item.city.trim().toLowerCase()===row.city.trim().toLowerCase()&&item.country.trim().toLowerCase()===row.country.trim().toLowerCase());
+   if(matches.length>1)throw Error("Row "+rowNumber+": multiple exact matches; add the listing ID column.");
+   if(matches.length===1)existing=matches[0];
+ }
+ const input=existing?{id:existing.id,...recordPayload(existing)}:{
+   kind:"church",name:"",city:"",state:"",country:"",postal_code:"",address:"",latitude:"",longitude:"",status:"Self-identified listing",website:"",pastor:"",assistant_pastor:"",associate_minister:"",contact:"",phones_json:[],email:"",services_json:[],source_name:"",source_url:"",is_published:1
+ };
+ for(const key of fields){
+   if(!Object.prototype.hasOwnProperty.call(row,key))continue;
+   const value=row[key];
+   input[key]=key==="phones_json"||key==="services_json"?csvList(value):key==="is_published"?Number(String(value).trim()||"1"):value;
+ }
+ if(!input.name||!input.city||!input.country)throw Error("Row "+rowNumber+": name, city, and country are required.");
+ if(input.latitude===""||input.longitude==="")throw Error("Row "+rowNumber+": latitude and longitude are required for new or updated listings.");
+ return {input,action:existing?"update":"add",name:input.name};
+}
+async function previewCsv(){
+ const file=$("csv-file").files?.[0];
+ if(!file)throw Error("Choose a CSV file first.");
+ const rows=parseCsv(await file.text());
+ const plan=[],errors=[];
+ rows.forEach((row,index)=>{try{plan.push({...csvRecord(row,index+2),row:index+2});}catch(error){errors.push(error instanceof Error?error.message:String(error));}});
+ csvPlan=plan;
+ $("csv-apply").disabled=!plan.length;
+ const adds=plan.filter(item=>item.action==="add").length,updates=plan.length-adds;
+ commandPrint("CSV preview: "+adds+" new, "+updates+" updates, "+errors.length+" invalid rows.\\n"+plan.slice(0,40).map(item=>"Row "+item.row+": "+item.action+" — "+item.name).concat(errors.slice(0,40)).join("\\n")+(plan.length>40?"\\n…and "+(plan.length-40)+" more valid rows.":""));
+}
+async function applyCsv(){
+ if(!csvPlan.length)throw Error("Preview a CSV before applying it.");
+ if(!confirm("Apply "+csvPlan.length+" CSV row changes to the live directory?"))return;
+ $("csv-apply").disabled=true;
+ const errors=[];let saved=0;
+ for(const item of csvPlan){
+   try{await saveConsoleRecord(item.input);saved++;}
+   catch(error){errors.push("Row "+item.row+" ("+item.name+"): "+(error instanceof Error?error.message:String(error)));}
+ }
+ csvPlan=[];await load();
+ commandPrint("CSV import finished. Saved "+saved+" rows; "+errors.length+" failed."+(errors.length?"\\n"+errors.join("\\n"):""));
+}
+$("run-command").addEventListener("click",runCommand);
+$("command").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();runCommand();}});
+$("csv-preview").addEventListener("click",()=>previewCsv().catch(error=>commandPrint("Error: "+error.message)));
+$("csv-apply").addEventListener("click",()=>applyCsv().catch(error=>commandPrint("Error: "+error.message)));
+
 const queryParams=new URLSearchParams(location.search);
 const focusFeedback=Number(queryParams.get("feedback"));
 loadFeedback({focus:Number.isSafeInteger(focusFeedback)&&focusFeedback>0?focusFeedback:null})
