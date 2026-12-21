@@ -154,7 +154,7 @@ function csvList(value){
  const text=String(value??"").trim();
  if(!text)return [];
  try{const parsed=JSON.parse(text);if(Array.isArray(parsed))return parsed.map(x=>String(x).trim()).filter(Boolean);}catch{}
- return text.split(/[;|\r\n]+/).map(x=>x.trim()).filter(Boolean);
+ return text.split(/[;|\\r\\n]+/).map(x=>x.trim()).filter(Boolean);
 }
 const aliases={lat:"latitude",lng:"longitude",zip:"postal_code",postal:"postal_code",phone:"phones_json",phones:"phones_json",service:"services_json",services:"services_json",source:"source_name"};
 function fieldName(name){const key=name.trim().toLowerCase().replace(/-/g,"_");return aliases[key]||key;}
@@ -183,7 +183,7 @@ function commandPairs(parts){
  return result;
 }
 function tokenizeCommand(text){
- return (text.match(/(?:[^\s=]+=(?:"[^"]*"|'[^']*'|[^\s]+)|"[^"]*"|'[^']*'|[^\s]+)/g)||[]);
+ return (text.match(/(?:[^\\s=]+=(?:"[^"]*"|'[^']*'|[^\\s]+)|"[^"]*"|'[^']*'|[^\\s]+)/g)||[]);
 }
 async function saveConsoleRecord(input){
  const response=await fetch("/admin/api/directory",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(input)});
@@ -207,13 +207,13 @@ async function runCommand(){
        "remove ID                    Permanently remove after confirmation",
        "import                       Preview the selected CSV",
        "import apply                 Apply the previewed CSV"
-     ].join("\n"));
+     ].join("\\n"));
      return;
    }
    if(verb==="list"||verb==="find"){
      const term=parts.join(" ").toLowerCase();
      const found=records.filter(row=>!term||[row.name,row.city,row.state,row.country,row.pastor,row.contact,row.website].join(" ").toLowerCase().includes(term));
-     commandPrint(found.slice(0,100).map(row=>row.id+" | "+row.name+" | "+[row.city,row.state,row.country].filter(Boolean).join(", ")+(row.is_published?" | published":" | draft")).join("\n")||"No matching listings.");
+     commandPrint(found.slice(0,100).map(row=>row.id+" | "+row.name+" | "+[row.city,row.state,row.country].filter(Boolean).join(", ")+(row.is_published?" | published":" | draft")).join("\\n")||"No matching listings.");
      return;
    }
    if(verb==="show"){
@@ -265,7 +265,7 @@ async function runCommand(){
 }
 function parseCsv(text){
  const rows=[];let row=[],cell="",quoted=false;
- text=String(text).replace(/^\uFEFF/,"");
+ text=String(text).replace(/^\\uFEFF/,"");
  for(let i=0;i<text.length;i++){
    const ch=text[i];
    if(quoted){
@@ -274,13 +274,13 @@ function parseCsv(text){
      else cell+=ch;
    }else if(ch==='"')quoted=true;
    else if(ch===","){row.push(cell);cell="";}
-   else if(ch==="\n"){row.push(cell);rows.push(row);row=[];cell="";}
-   else if(ch!=="\r")cell+=ch;
+   else if(ch==="\\n"){row.push(cell);rows.push(row);row=[];cell="";}
+   else if(ch!=="\\r")cell+=ch;
  }
  row.push(cell);
  if(row.some(value=>value!=="")||rows.length===0)rows.push(row);
  if(quoted)throw Error("The CSV has an unmatched quotation mark.");
- const headers=rows.shift().map(header=>fieldName(header.replace(/^\uFEFF/,"").trim()));
+ const headers=rows.shift().map(header=>fieldName(header.replace(/^\\uFEFF/,"").trim()));
  if(!headers.length||!headers.some(header=>header==="name"))throw Error("CSV needs a name column.");
  if(new Set(headers).size!==headers.length)throw Error("CSV has duplicate column names.");
  return rows.filter(values=>values.some(value=>value.trim()!=="")).map(values=>{
@@ -319,7 +319,7 @@ async function previewCsv(){
  csvPlan=plan;
  $("csv-apply").disabled=!plan.length;
  const adds=plan.filter(item=>item.action==="add").length,updates=plan.length-adds;
- commandPrint("CSV preview: "+adds+" new, "+updates+" updates, "+errors.length+" invalid rows.\n"+plan.slice(0,40).map(item=>"Row "+item.row+": "+item.action+" — "+item.name).concat(errors.slice(0,40)).join("\n")+(plan.length>40?"\n…and "+(plan.length-40)+" more valid rows.":""));
+ commandPrint("CSV preview: "+adds+" new, "+updates+" updates, "+errors.length+" invalid rows.\\n"+plan.slice(0,40).map(item=>"Row "+item.row+": "+item.action+" — "+item.name).concat(errors.slice(0,40)).join("\\n")+(plan.length>40?"\\n…and "+(plan.length-40)+" more valid rows.":""));
 }
 async function applyCsv(){
  if(!csvPlan.length)throw Error("Preview a CSV before applying it.");
@@ -331,7 +331,7 @@ async function applyCsv(){
    catch(error){errors.push("Row "+item.row+" ("+item.name+"): "+(error instanceof Error?error.message:String(error)));}
  }
  csvPlan=[];await load();
- commandPrint("CSV import finished. Saved "+saved+" rows; "+errors.length+" failed."+(errors.length?"\n"+errors.join("\n"):""));
+ commandPrint("CSV import finished. Saved "+saved+" rows; "+errors.length+" failed."+(errors.length?"\\n"+errors.join("\\n"):""));
 }
 $("run-command").addEventListener("click",runCommand);
 $("command").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();runCommand();}});
