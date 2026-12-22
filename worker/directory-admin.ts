@@ -8,7 +8,15 @@ export const adminHtml = `<!doctype html>
 <header><div><h1>Solomon’s Porch</h1><small>Private site administration</small></div><div class="actions"><a href="/?edit=1">Edit site pages</a><a href="/directory?edit=1">Edit directory page</a><a href="/directory">Public directory</a><a href="/cdn-cgi/access/logout">Sign out</a></div></header>
 <main><h2>Church directory</h2><p>Add, edit or unpublish churches and VGR offices. Changes are stored in D1.</p><div id="message" role="status" aria-live="polite"></div>
 <details id="command-console"><summary>Directory command console</summary>
-<p>Use commands to search, add, edit, publish, hide, or remove listings. CSV imports show a preview before saving.</p>
+<p>Type one command below, then press Enter or choose <strong>Run command</strong>. Commands update the live directory after any confirmation they require.</p>
+<details id="command-guide" open><summary>Quick guide and examples</summary>
+<p><strong>Find and inspect</strong></p><ul><li><code>list Idaho</code> — find listings containing “Idaho”. Leave the search words off to list everything.</li><li><code>show 123</code> — display record 123 and its current details.</li></ul>
+<p><strong>Edit by record ID</strong></p><ul><li><code>set 123 phone="+1 208 555 0100"</code> — change the phone number for record 123.</li><li><code>set 123 services="Sunday 10:30 AM; Wednesday 7:00 PM"</code> — set its service times. Separate multiple phone numbers or service times with semicolons.</li></ul>
+<p><strong>Add a new listing</strong></p><p>Use the exact field names from the example, replacing the sample values. Name, city, country, latitude, and longitude are required.</p><pre>add name="Example Bible Church" city="Sandpoint" state="Idaho" country="United States" latitude=48.2766 longitude=-116.5535 phone="208-555-0100" website="https://example.org"</pre>
+<p><strong>Visibility and removal</strong></p><ul><li><code>hide 123</code> — remove a listing from the public directory but keep it in admin.</li><li><code>publish 123</code> — make a hidden listing public again.</li><li><code>remove 123</code> — permanently delete it after a confirmation prompt.</li></ul>
+<p><strong>Update from a CSV without adding churches</strong></p><ol><li>Choose your CSV file.</li><li>Select <strong>Update existing only</strong>.</li><li>Choose <strong>Preview CSV</strong> and check the matched, skipped, and invalid row counts.</li><li>Choose <strong>Apply CSV changes</strong> and confirm.</li></ol>
+<p>Rows match by <code>id</code> when provided. Without an ID, the importer looks for an exact match on church name, city, and country. Unmatched rows are skipped in update-only mode. Use the exported <code>id</code> column when available. CSV columns left out are preserved; blank cells in included columns clear that value. New listings need latitude and longitude when using <strong>Add new and update matches</strong>.</p>
+<p>You can also type <code>import update</code> to preview the selected CSV in update-only mode, then <code>import apply</code> to apply that preview.</p></details>
 <div class="toolbar"><input id="command" type="text" placeholder="help" aria-label="Directory command"><button type="button" id="run-command" class="primary">Run command</button></div>
 <div class="toolbar"><input id="csv-file" type="file" accept=".csv,text/csv"><select id="csv-mode" aria-label="CSV import mode"><option value="upsert">Add new and update matches</option><option value="update">Update existing only</option></select><button type="button" id="csv-preview">Preview CSV</button><button type="button" id="csv-apply" disabled>Apply CSV changes</button></div>
 <pre id="console-output" role="status" aria-live="polite"></pre></details>
@@ -198,16 +206,23 @@ async function runCommand(){
  try{
    if(verb==="help"){
      commandPrint([
-       "list [words]                 Find listings",
-       "show ID                      Show a listing",
-       'add name="..." city="..." country="..." latitude=... longitude=... [field="value"]',
-       'set ID field="value" [field="value"]',
-       "hide ID                      Unpublish a listing",
-       "publish ID                   Publish a listing",
-       "remove ID                    Permanently remove after confirmation",
-       "import                       Preview CSV (use mode selector)",
-       "import update                Preview updates only; unmatched rows are skipped",
-       "import apply                 Apply the previewed CSV"
+       "COMMANDS — type one line and press Enter",
+       "",
+       "Find:       list Idaho",
+       "Inspect:    show 123",
+       'Edit:       set 123 phone="+1 208 555 0100"',
+       '            set 123 services="Sunday 10:30 AM; Wednesday 7 PM"',
+       'Add:        add name="Example Church" city="Sandpoint" state="Idaho" country="United States" latitude=48.2766 longitude=-116.5535',
+       "Hide:       hide 123   (keeps the record in admin)",
+       "Publish:    publish 123",
+       "Remove:     remove 123   (asks before permanent deletion)",
+       "",
+       "CSV update only:",
+       "1. Choose a CSV file and select Update existing only.",
+       "2. Preview CSV and review the matched, skipped, and invalid counts.",
+       "3. Apply CSV changes and confirm.",
+       "Match by ID when available; otherwise exact name + city + country. Unmatched rows are skipped.",
+       "You can type 'import update' to preview, then 'import apply' to apply."
      ].join("\\n"));
      return;
    }
