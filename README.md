@@ -29,6 +29,8 @@ Open `/admin` and choose **Edit site pages**. Pick a page and click its outlined
 private, and **Publish site changes** makes all pending page edits public. The church directory
 has an **Edit listing** link for records stored in D1.
 
+The directory admin also includes a command console and CSV import. Choose **Add new and update matches** to add unmatched rows and update matched listings, or **Update existing only** to skip unmatched rows and update existing records. Preview the CSV before applying it. The console's `import update` command previews in update-only mode; `import apply` applies the preview.
+
 The editor uses the directory's Cloudflare Access application and `DB` binding.
 Protect `/admin*` with that Access application. On the Worker, configure
 `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, and `ADMIN_EMAILS`. For the manual GitHub deployment
