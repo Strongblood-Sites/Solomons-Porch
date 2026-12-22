@@ -41,6 +41,21 @@ Apply `database/migrations/0002_site_content.sql` to the existing D1 database be
 editor. For a new database, apply `0001_directory.sql` first. The editor starts with the page text
 from the repository and stores subsequent changes in D1.
 
+## Bible Studies
+
+The public archive is at `/bible-studies`; it is linked in the main navigation and Resources.
+Open `/admin/bible-studies` from the existing protected administration portal to create studies.
+The editor has headings, formatting, lists, tables, Scripture/sermon quotation blocks, footnotes,
+links, HTTPS images and captions, Markdown import/export, preview and printing. Markdown import
+supports ordinary headings, paragraphs, links, basic emphasis, lists and quotes; rich formatting
+not expressible in Markdown may be simplified. Images use external HTTPS URLs (not uploads).
+Drafts autosave after a title and valid address are entered. Each study has a fixed URL after its
+first save; revision checks prevent overwriting edits from another tab. Publish immediately or
+schedule a snapshot for a future time using the editor’s local time zone. Later draft saves
+do not change published or scheduled snapshots; scheduled snapshots become visible when due.
+The additive migration `database/migrations/0004_bible_studies.sql` initializes only the new
+table, automatically on the first Bible Studies API request through the existing D1 binding.
+
 ## Directory Feedback
 
 Visitors can report a directory listing or submit a church. Admins review both under
@@ -200,3 +215,4 @@ The timeout defaults can be overridden for a controlled canary with `SITES_INSTA
 
 - [vinext Documentation](https://github.com/cloudflare/vinext)
 - [Drizzle D1 Guide](https://orm.drizzle.team/docs/get-started/d1-new)
+

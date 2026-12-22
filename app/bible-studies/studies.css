@@ -1,0 +1,45 @@
+.bible-studies-page { --study-line: #d9d3c6; --study-accent: #805b20; --study-muted:#69665e; --study-panel:#f8f5ef; }
+html[data-theme="dark"] .bible-studies-page { --study-line:#44423c; --study-accent:#e5bf73; --study-muted:#c1bbb0; --study-panel:#25241f; }
+.studies-content { max-width: 1100px; margin: 0 auto; padding: clamp(28px,6vw,76px) clamp(20px,5vw,60px); }
+.studies-filters { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap: 18px; margin-bottom:28px; }
+.studies-filters label { display:grid; gap:6px; font-size:14px; font-weight:600; }
+.studies-filters input,.studies-filters select { width:100%; border:1px solid var(--study-line); background:var(--study-panel); color:inherit; padding:12px; border-radius:3px; font:inherit; }
+.studies-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; }
+.study-card { border:1px solid var(--study-line); padding:clamp(22px,3vw,34px); background:var(--study-panel); display:flex; flex-direction:column; gap:12px; }
+.study-card h2 { font-size:clamp(24px,3vw,34px); line-height:1.16; margin:0; }
+.study-card h2 a { text-decoration:none; }
+.study-card h2 a:hover,.study-card h2 a:focus-visible { text-decoration:underline; }
+.study-card p { margin:0; }
+.study-category { color:var(--study-accent); font-size:12px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; }
+.study-meta { color:var(--study-muted); font-size:14px; }
+.study-description { line-height:1.65; overflow-wrap:anywhere; }
+.study-read,.studies-back { color:var(--study-accent); font-weight:700; text-decoration:none; }
+.study-read { margin-top:auto; padding-top:12px; }
+.studies-back:hover,.study-read:hover { text-decoration:underline; }
+.studies-empty { border-block:1px solid var(--study-line); padding:40px 0; text-align:center; }
+.studies-empty h2 { font-size:26px; margin-bottom:10px; }
+.study-article { max-width:800px; margin:28px auto 0; }
+.study-article-header { padding-bottom:24px; border-bottom:1px solid var(--study-line); }
+.study-article-header h1 { font-size:clamp(36px,6vw,64px); line-height:1.05; margin:12px 0 18px; overflow-wrap:anywhere; }
+.study-abstract { font-size:19px; line-height:1.55; margin:18px 0; color:var(--study-muted); }
+.studies-button { border:1px solid var(--study-line); background:var(--study-panel); color:inherit; padding:9px 16px; cursor:pointer; font:inherit; }
+.study-print { margin-top:12px; }
+.study-toc { border:1px solid var(--study-line); padding:22px 24px; margin:30px 0; background:var(--study-panel); }
+.study-toc h2 { font-size:20px; margin:0 0 12px; }
+.study-toc ul { list-style:none; padding:0; margin:0; }
+.study-toc li { padding:4px 0; line-height:1.4; }
+.study-toc a { text-decoration:underline; text-underline-offset:3px; }
+.public-study-body { font:clamp(18px,2.2vw,21px)/1.8 Georgia,"Times New Roman",serif; overflow-wrap:anywhere; margin:35px 0 65px; }
+.public-study-body :is(p,div) { margin:0 0 1em; }
+.public-study-body :is(h1,h2,h3,h4,h5,h6) { line-height:1.25; margin:1.5em 0 .6em; font-weight:700; scroll-margin-top:20px; }
+.public-study-body h1 {font-size:2em} .public-study-body h2{font-size:1.65em}.public-study-body h3{font-size:1.4em}.public-study-body h4{font-size:1.2em}.public-study-body h5,.public-study-body h6{font-size:1em}
+.public-study-body ul,.public-study-body ol{padding-inline-start:1.5em;margin:0 0 1em}.public-study-body ul{list-style:disc}.public-study-body ol{list-style:decimal}
+.public-study-body blockquote{border-inline-start:3px solid var(--study-accent);margin:1.5em 0;padding:1em 1.25em;background:var(--study-panel)}
+.public-study-body blockquote.scripture-quote{font-style:italic}.public-study-body blockquote.sermon-quote{border-color:var(--study-muted)}
+.public-study-body blockquote p:last-child{margin-bottom:0}.public-study-body cite,.public-study-body figcaption{display:block;color:var(--study-muted);font:14px/1.5 system-ui,sans-serif;margin:10px 0}
+.public-study-body a{color:var(--study-accent);text-decoration:underline;text-underline-offset:3px}
+.public-study-body figure{margin:1.5em 0}.public-study-body img{max-width:100%;height:auto}.public-study-body table{display:block;overflow-x:auto;border-collapse:collapse;margin:1.5em 0;font-size:.9em;max-width:100%}.public-study-body td,.public-study-body th{border:1px solid var(--study-line);padding:10px;min-width:50px;vertical-align:top}.public-study-body th{background:var(--study-panel);font-weight:700}
+.public-study-body code,.public-study-body pre{font-family:monospace;background:var(--study-panel)}.public-study-body pre{padding:12px;white-space:pre-wrap}.public-study-body hr{border:0;border-top:1px solid var(--study-line);margin:2em 0}
+.public-study-body .study-highlight{background:#ffe7a2;color:#2a2111}.public-study-body .study-footnote{font-size:.85em;color:var(--study-muted)}
+@media(max-width:680px){.studies-filters,.studies-list{grid-template-columns:1fr}.public-study-body blockquote{padding:.8em 1em}.study-article{margin-top:20px}}
+@media print{.shared-header,.announcement-banner,.studies-back,.study-print,.site-editor-bar{display:none!important}.bible-studies-page,.study-article,.study-article-header,.public-study-body{background:white!important;color:black!important}.studies-content{padding:0}.study-toc{break-inside:avoid}.public-study-body{font-size:12pt;line-height:1.6}.public-study-body img{break-inside:avoid}.public-study-body a{color:black}.study-article{max-width:none;margin:0}.study-article-header h1{font-size:24pt}}

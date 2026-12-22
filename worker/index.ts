@@ -8,6 +8,7 @@ import {
   DEFAULT_IMAGE_SIZES,
 } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
+import { bibleStudiesRequest } from "./bible-studies";
 import { directoryRequest } from "./directory-api";
 import { directoryFeedbackRequest, type FeedbackEnv } from "./directory-feedback";
 import { siteContentRequest, withPublishedSiteContent } from "./site-content";
@@ -41,6 +42,9 @@ const worker = {
     // Route optimized-image requests through Cloudflare's image service; send
     // every other URL to the regular Vinext page/router handler.
     const url = new URL(request.url);
+    const studiesResponse = await bibleStudiesRequest(request, env);
+    if (studiesResponse) return studiesResponse;
+
     const contentResponse = await siteContentRequest(request, env);
     if (contentResponse) return contentResponse;
 
@@ -100,3 +104,4 @@ const worker = {
 };
 
 export default worker;
+

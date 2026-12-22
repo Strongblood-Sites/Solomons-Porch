@@ -515,7 +515,7 @@
 .mobile-nav .mobile-visit span {
   color: #111;
 }
-@media (max-width: 1080px) {
+@media (max-width: 1240px) {
   .desktop-nav,
   .shared-header > .nav-visit {
     display: none;
@@ -1437,3 +1437,4 @@ html[data-theme="dark"] .profile::after {
     opacity: 0.035;
   }
 }
+

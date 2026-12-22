@@ -11,6 +11,7 @@ const pages = [
   { label: "Home", href: "/" },
   { label: "Our Team", href: "/team" },
   { label: "Sermons", href: "/sermons" },
+  { label: "Bible Studies", href: "/bible-studies" },
   { label: "Resources", href: "/resources" },
   { label: "Church Directory", href: "/directory" },
 ];
@@ -129,3 +130,4 @@ export default function SiteHeader({ section = "Inland Northwest, USA" }: { sect
     </>
   );
 }
+
