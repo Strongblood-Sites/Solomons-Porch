@@ -10,7 +10,7 @@ export const adminHtml = `<!doctype html>
 <details id="command-console"><summary>Directory command console</summary>
 <p>Use commands to search, add, edit, publish, hide, or remove listings. CSV imports show a preview before saving.</p>
 <div class="toolbar"><input id="command" type="text" placeholder="help" aria-label="Directory command"><button type="button" id="run-command" class="primary">Run command</button></div>
-<div class="toolbar"><input id="csv-file" type="file" accept=".csv,text/csv"><button type="button" id="csv-preview">Preview CSV</button><button type="button" id="csv-apply" disabled>Apply CSV changes</button></div>
+<div class="toolbar"><input id="csv-file" type="file" accept=".csv,text/csv"><select id="csv-mode" aria-label="CSV import mode"><option value="upsert">Add new and update matches</option><option value="update">Update existing only</option></select><button type="button" id="csv-preview">Preview CSV</button><button type="button" id="csv-apply" disabled>Apply CSV changes</button></div>
 <pre id="console-output" role="status" aria-live="polite"></pre></details>
 <details id="review"><summary id="pending-count">Pending submissions and reports</summary>
 <p id="review-status" role="status"></p><div id="feedback-items"></div><button type="button" id="review-more" hidden>Load older items</button></details>
@@ -147,7 +147,7 @@ $("export").addEventListener("click",()=>{
 });
 
 const consoleOutput=$("console-output");
-let csvPlan=[];
+let csvPlan=[],csvPlanMode="upsert";
 function commandPrint(value){consoleOutput.textContent=typeof value==="string"?value:JSON.stringify(value,null,2);}
 function byId(id){return records.find(row=>Number(row.id)===Number(id));}
 function csvList(value){
@@ -205,7 +205,8 @@ async function runCommand(){
        "hide ID                      Unpublish a listing",
        "publish ID                   Publish a listing",
        "remove ID                    Permanently remove after confirmation",
-       "import                       Preview the selected CSV",
+       "import                       Preview CSV (use mode selector)",
+       "import update                Preview updates only; unmatched rows are skipped",
        "import apply                 Apply the previewed CSV"
      ].join("\\n"));
      return;
@@ -258,7 +259,8 @@ async function runCommand(){
    }
    if(verb==="import"){
      if(parts[0]?.toLowerCase()==="apply"){await applyCsv();return;}
-     await previewCsv();return;
+     const mode=parts[0]?.toLowerCase()==="update"?"update":"upsert";
+     await previewCsv(mode);return;
    }
    throw Error("Unknown command. Enter help to see the commands.");
  }catch(error){commandPrint("Error: "+(error instanceof Error?error.message:String(error)));}
@@ -289,15 +291,16 @@ function parseCsv(text){
    return result;
  });
 }
-function csvRecord(row,rowNumber){
+function csvRecord(row,rowNumber,updateOnly=false){
  const id=String(row.id??"").trim();
  let existing=id?byId(Number(id)):null;
- if(id&&!existing)throw Error("Row "+rowNumber+": listing ID "+id+" was not found.");
+ if(id&&!existing){if(updateOnly)return null;throw Error("Row "+rowNumber+": listing ID "+id+" was not found.");}
  if(!existing&&row.name&&row.city&&row.country){
    const matches=records.filter(item=>item.kind===(row.kind||"church")&&item.name.trim().toLowerCase()===row.name.trim().toLowerCase()&&item.city.trim().toLowerCase()===row.city.trim().toLowerCase()&&item.country.trim().toLowerCase()===row.country.trim().toLowerCase());
    if(matches.length>1)throw Error("Row "+rowNumber+": multiple exact matches; add the listing ID column.");
    if(matches.length===1)existing=matches[0];
  }
+ if(updateOnly&&!existing)return null;
  const input=existing?{id:existing.id,...recordPayload(existing)}:{
    kind:"church",name:"",city:"",state:"",country:"",postal_code:"",address:"",latitude:"",longitude:"",status:"Self-identified listing",website:"",pastor:"",assistant_pastor:"",associate_minister:"",contact:"",phones_json:[],email:"",services_json:[],source_name:"",source_url:"",is_published:1
  };
@@ -311,20 +314,22 @@ function csvRecord(row,rowNumber){
  if(!existing&&(input.latitude===""||input.longitude===""))throw Error("Row "+rowNumber+": latitude and longitude are required for new listings.");
  return {input,action:existing?"update":"add",name:input.name};
 }
-async function previewCsv(){
+async function previewCsv(mode=$("csv-mode").value){
  const file=$("csv-file").files?.[0];
  if(!file)throw Error("Choose a CSV file first.");
+ csvPlanMode=mode;
+ $("csv-mode").value=mode;
  const rows=parseCsv(await file.text());
- const plan=[],errors=[];
- rows.forEach((row,index)=>{try{plan.push({...csvRecord(row,index+2),row:index+2});}catch(error){errors.push(error instanceof Error?error.message:String(error));}});
+ const plan=[],errors=[];let skipped=0;
+ rows.forEach((row,index)=>{try{const item=csvRecord(row,index+2,mode==="update");if(item)plan.push({...item,row:index+2});else skipped++;}catch(error){errors.push(error instanceof Error?error.message:String(error));}});
  csvPlan=plan;
  $("csv-apply").disabled=!plan.length;
- const adds=plan.filter(item=>item.action==="add").length,updates=plan.length-adds;
- commandPrint("CSV preview: "+adds+" new, "+updates+" updates, "+errors.length+" invalid rows.\\n"+plan.slice(0,40).map(item=>"Row "+item.row+": "+item.action+" — "+item.name).concat(errors.slice(0,40)).join("\\n")+(plan.length>40?"\\n…and "+(plan.length-40)+" more valid rows.":""));
+ const adds=plan.filter(item=>item.action==="add").length,updates=plan.filter(item=>item.action==="update").length;
+ commandPrint("CSV preview ("+(mode==="update"?"update existing only":"add new and update matches")+"): "+adds+" new, "+updates+" updates, "+skipped+" unmatched skipped, "+errors.length+" invalid rows.\\n"+plan.slice(0,40).map(item=>"Row "+item.row+": "+item.action+" — "+item.name).concat(errors.slice(0,40)).join("\\n")+(plan.length>40?"\\n…and "+(plan.length-40)+" more valid rows.":""));
 }
 async function applyCsv(){
  if(!csvPlan.length)throw Error("Preview a CSV before applying it.");
- if(!confirm("Apply "+csvPlan.length+" CSV row changes to the live directory?"))return;
+ if(!confirm(csvPlanMode==="update"?"Apply "+csvPlan.length+" updates to existing listings only? No new listings will be created.":"Apply "+csvPlan.length+" CSV row changes to the live directory?"))return;
  $("csv-apply").disabled=true;
  const errors=[];let saved=0;
  for(const item of csvPlan){
@@ -338,6 +343,7 @@ $("run-command").addEventListener("click",runCommand);
 $("command").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();runCommand();}});
 $("csv-preview").addEventListener("click",()=>previewCsv().catch(error=>commandPrint("Error: "+error.message)));
 $("csv-apply").addEventListener("click",()=>applyCsv().catch(error=>commandPrint("Error: "+error.message)));
+$("csv-mode").addEventListener("change",()=>{csvPlan=[];$("csv-apply").disabled=true;commandPrint("CSV mode changed. Preview the file again.");});
 
 const queryParams=new URLSearchParams(location.search);
 const focusFeedback=Number(queryParams.get("feedback"));
