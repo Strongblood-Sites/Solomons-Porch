@@ -1,36 +1,24 @@
 import { isSiteAdmin, type AdminAccessEnv } from "./admin-access";
 import { validateStudyDocument, renderStudyDocument, studyText, type StudyDocument } from "./study-document";
-import { studyAdminHtml, studyAdminScript } from "./bible-study-admin";
+import { studyAdminHtml } from "./bible-study-admin";
+import { readPublicStudy, readPublicStudies, studySession, validStudySlug } from "./study-reader";
 
 interface Env extends AdminAccessEnv { DB?: D1Database }
 interface Row {
   slug: string; revision: number; draft: string; published: string | null;
   published_at: string | null; scheduled: string | null; scheduled_at: string | null; updated_at: string;
 }
-const schema = `CREATE TABLE IF NOT EXISTS bible_studies (
-  slug TEXT PRIMARY KEY, revision INTEGER NOT NULL DEFAULT 1, draft TEXT NOT NULL,
-  published TEXT, published_at TEXT, scheduled TEXT, scheduled_at TEXT, updated_at TEXT NOT NULL
-)`;
 const json = (value: unknown, status = 200) => Response.json(value, { status, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
-const slugValid = (s: unknown): s is string => typeof s === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s) && s.length <= 120;
 const visible = (row: Row, now: string) => row.scheduled && row.scheduled_at && row.scheduled_at <= now
   ? { document: row.scheduled, date: row.scheduled_at }
   : { document: row.published, date: row.published_at };
-function publicStudy(row: Row, now: string, detail: boolean) {
-  const item = visible(row, now);
-  if (!item.document) return null;
-  const doc = validateStudyDocument(JSON.parse(item.document));
-  const { title, author, category, summary } = doc;
-  return { slug: row.slug, title, author, category, summary: detail ? summary : summary || studyText(doc.body).slice(0, 260), date: item.date,
-    ...(detail ? renderStudyDocument(doc) : {}) };
-}
 function adminStudy(row: Row, now: string) {
   const doc = validateStudyDocument(JSON.parse(row.draft));
   const item = visible(row, now);
   return { slug: row.slug, revision: row.revision, ...doc, ...renderStudyDocument(doc),
     published: !!item.document, publishedAt: item.date, scheduledAt: row.scheduled_at && row.scheduled_at > now ? row.scheduled_at : null, updatedAt: row.updated_at };
 }
-export async function bibleStudiesRequest(req: Request, env: Env): Promise<Response | null> {
+export async function bibleStudiesRequest(req: Request, env: Env, studyAdminScript = ""): Promise<Response | null> {
   const url = new URL(req.url);
   const path = url.pathname.replace(/\/$/, "");
   const admin = ["/admin/bible-studies", "/admin/bible-studies.js", "/admin/api/bible-studies"].includes(path);
@@ -49,30 +37,33 @@ export async function bibleStudiesRequest(req: Request, env: Env): Promise<Respo
   if (admin && req.method !== "GET" && req.method !== "POST") return json({ error: "Method not allowed." }, 405);
   if (req.method === "POST" && (req.headers.get("Origin") !== url.origin || req.headers.get("Content-Type")?.split(";")[0].trim() !== "application/json")) return json({ error: "Invalid origin or request format." }, 403);
   const slug = url.searchParams.get("slug");
-  if (slug !== null && !slugValid(slug)) return json({ error: "Invalid study address." }, 400);
+  if (slug !== null && !validStudySlug(slug)) return json({ error: "Invalid study address." }, 400);
   const now = new Date().toISOString();
   try {
     // Same additive initialization approach as the directory feedback system.
-    const db = env.DB.withSession("first-primary");
-    await db.prepare(schema).run();
+    const db = await studySession(env.DB);
     if (req.method === "GET") {
+      if (!admin) {
+        if (slug) {
+          const study=await readPublicStudy(db,slug,now);
+          return study?json({study}):json({error:"Study not found."},404);
+        }
+        const query=url.searchParams.get("q")??"";
+        if (query.length>160) return json({error:"Search is too long."},400);
+        return json({studies:await readPublicStudies(db,query,now)});
+      }
       if (slug) {
         const row = await db.prepare("SELECT * FROM bible_studies WHERE slug=?").bind(slug).first<Row>();
-        const study = row && (admin ? adminStudy(row, now) : publicStudy(row, now, true));
+        const study = row && adminStudy(row, now);
         return study ? json({ study }) : json({ error: "Study not found." }, 404);
       }
-      const rows = admin
-        ? await db.prepare("SELECT * FROM bible_studies ORDER BY updated_at DESC").all<Row>()
-        : await db.prepare("SELECT * FROM bible_studies WHERE published IS NOT NULL OR scheduled_at <= ?").bind(now).all<Row>();
-      if (admin) return json({ studies: rows.results.map(row => {
+      const rows=await db.prepare("SELECT * FROM bible_studies ORDER BY updated_at DESC").all<Row>();
+      return json({ studies: rows.results.map(row => {
         const doc = validateStudyDocument(JSON.parse(row.draft));
         const item = visible(row, now);
-        return { slug: row.slug, title: doc.title, revision: row.revision, updatedAt: row.updated_at,
+        return { slug: row.slug, title: doc.title, author: doc.author, category: doc.category, revision: row.revision, updatedAt: row.updated_at,
           published: !!item.document, scheduledAt: row.scheduled_at && row.scheduled_at > now ? row.scheduled_at : null };
       }) });
-      const studies = rows.results.map(row => publicStudy(row, now, false)).filter(s => s !== null)
-        .sort((a,b) => (b.date ?? "").localeCompare(a.date ?? ""));
-      return json({ studies });
     }
     if (Number(req.headers.get("Content-Length")) > 600000) return json({ error: "Study is too large." }, 413);
     const raw = await req.text();
@@ -83,7 +74,7 @@ export async function bibleStudiesRequest(req: Request, env: Env): Promise<Respo
     const key = input.slug;
     const revision = input.revision;
     const action = input.action;
-    if (!slugValid(key) || typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 0 ||
+    if (!validStudySlug(key) || typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 0 ||
         !["save","publish","schedule","unpublish","cancel-schedule","delete"].includes(String(action))) return json({ error: "Invalid study address, action, or revision." }, 400);
     const row = await db.prepare("SELECT * FROM bible_studies WHERE slug=?").bind(key).first<Row>();
     if ((row?.revision ?? 0) !== revision || (!row && !["save","publish","schedule"].includes(String(action)))) return json({ error: "This study changed elsewhere or the address is already taken. Reload before trying again." }, 409);

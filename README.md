@@ -43,18 +43,37 @@ from the repository and stores subsequent changes in D1.
 
 ## Bible Studies
 
-The public archive is at `/bible-studies`; it is linked in the main navigation and Resources.
-Open `/admin/bible-studies` from the existing protected administration portal to create studies.
-The editor has headings, formatting, lists, tables, Scripture/sermon quotation blocks, footnotes,
-links, HTTPS images and captions, Markdown import/export, preview and printing. Markdown import
-supports ordinary headings, paragraphs, links, basic emphasis, lists and quotes; rich formatting
-not expressible in Markdown may be simplified. Images use external HTTPS URLs (not uploads).
-Drafts autosave after a title and valid address are entered. Each study has a fixed URL after its
-first save; revision checks prevent overwriting edits from another tab. Publish immediately or
-schedule a snapshot for a future time using the editor’s local time zone. Later draft saves
-do not change published or scheduled snapshots; scheduled snapshots become visible when due.
-The additive migration `database/migrations/0004_bible_studies.sql` initializes only the new
-table, automatically on the first Bible Studies API request through the existing D1 binding.
+The public archive is at `/bible-studies`, linked in both the main navigation and Resources.
+Open `/admin/bible-studies` from the existing Cloudflare Access-protected administration portal.
+
+The editor uses the open-source MIT-licensed **Tiptap / ProseMirror** engine with a locally
+bundled, version-locked dependency set. It does not connect to a Tiptap cloud service.
+Features include headings, fonts and sizes, a theme-aware text-color palette, alignment,
+indentation, line spacing, lists, RTL/LTR text, resizable tables with row/column editing and
+merged cells, Scripture and sermon quotations, linked footnotes, images with descriptions
+and captions, a live document outline, find/replace, undo/redo, focus mode and dark mode.
+Find/replace matches exact text within a single formatted text run. Images currently use HTTPS
+addresses; no image-upload storage is configured. Markdown supports common syntax including
+tables and nested lists; specialized styles may be simplified in Markdown. HTML export preserves
+rich formatting, and the JSON backup is the lossless study format. The editor keeps unsaved
+recovery data in the same browser tab’s session only and clears it after a successful save.
+
+A valid title and address enable autosave. Each study has a fixed URL after its first save.
+Optimistic revision checks prevent overwriting another tab’s edits. Immediate or scheduled
+publication captures a separate document snapshot; later draft saves do not modify public
+or scheduled copies. Scheduled snapshots become visible when due. The public reader renders
+published studies on the server when the D1 binding is available, uses the public API as a
+fallback, supports full-text search, dynamic article metadata, a table of contents, print and
+copy-link controls. The reader selects only currently visible snapshots, never draft data.
+
+The additive migration `database/migrations/0004_bible_studies.sql` creates only the new table,
+also initialized automatically on the first Bible Studies API request through the existing D1
+binding. The validated document tree is compatible with studies created in the earlier editor.
+The build generates an ignored editor bundle at `worker/generated/bible-study-admin.js`;
+use `npm run build:study-editor` to rebuild only the editor, or `npm run build` for the entire site.
+For browser regression testing run `npx playwright install chromium` then
+`npm run build && npm run test:editor`. Deployment CI runs the authenticated editor test
+against an in-memory database, never the live studies database.
 
 ## Directory Feedback
 

@@ -48,7 +48,8 @@ test("Bible Studies authorizes editing, protects draft and scheduled snapshots, 
     {tag:"blockquote",attrs:{class:"scripture-quote"},children:[{tag:"p",children:[{text:"In the beginning"}]},{tag:"cite",children:[{text:"Genesis 1:1"}]}]},
     {tag:"table",children:[{tag:"tbody",children:[{tag:"tr",children:[{tag:"td",children:[{text:"Cell"}]}]}]}]},
     {tag:"a",attrs:{href:"javascript:alert(1)",onclick:"bad"},children:[{text:"Unsafe link"}]},
-    {tag:"p",children:[{text:"<script>alert(1)</script>"}]}
+    {tag:"p",children:[{text:"<script>alert(1)</script>"}]},
+    {tag:"p",attrs:{spacing:"2"},children:[{tag:"span",attrs:{size:"24",font:"serif",tone:"blue",style:"background:url(javascript:bad)"},children:[{text:"UniqueSearchWord"}]},{tag:"span",attrs:{size:"9999",tone:"bad",font:"bad"},children:[{text:"Safe text"}]}]}
   ]};
   assert.equal((await send(admin)).status,403);
   assert.equal((await send("/admin/bible-studies")).status,403);
@@ -73,12 +74,19 @@ test("Bible Studies authorizes editing, protects draft and scheduled snapshots, 
   assert.match(published.html,/scripture-quote/);assert.match(published.html,/<table>/);
   assert.match(published.html,/&lt;script&gt;/);assert.doesNotMatch(published.html,/javascript:|onclick=|<script>/);
   assert.equal(published.headings.length,1);
+  assert.match(published.html,/data-study-tone="blue"/);
+  assert.match(published.html,/font-size:24px/);
+  assert.match(published.html,/line-height:2/);
+  assert.doesNotMatch(published.html,/9999|url\(javascript/);
+  assert.equal((await (await send(pub+"?q=UniqueSearchWord")).json()).studies.length,1);
   const revised={...doc,title:"Private changes"};
   assert.equal((await save("save",2,revised)).status,200);
   assert.equal((await (await read()).json()).study.title,doc.title);
+  assert.deepEqual((await (await send(pub+"?q=Private%20changes")).json()).studies,[]);
   const later=new Date(Date.now()+3600000).toISOString();
   assert.equal((await save("schedule",3,{...doc,title:"Scheduled revision"},{scheduledAt:later})).status,200);
   assert.equal((await (await read()).json()).study.title,doc.title);
+  assert.deepEqual((await (await send(pub+"?q=Scheduled%20revision")).json()).studies,[]);
   assert.equal((await save("save",4,{...doc,title:"New draft"})).status,200);
   sqlite.prepare("UPDATE bible_studies SET scheduled_at=? WHERE slug=?").run(new Date(Date.now()-1000).toISOString(),slug);
   assert.equal((await (await read()).json()).study.title,"Scheduled revision");

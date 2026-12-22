@@ -8,6 +8,7 @@ import {
   DEFAULT_IMAGE_SIZES,
 } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
+import studyAdminScript from "./generated/bible-study-admin.js?raw";
 import { bibleStudiesRequest } from "./bible-studies";
 import { directoryRequest } from "./directory-api";
 import { directoryFeedbackRequest, type FeedbackEnv } from "./directory-feedback";
@@ -42,7 +43,7 @@ const worker = {
     // Route optimized-image requests through Cloudflare's image service; send
     // every other URL to the regular Vinext page/router handler.
     const url = new URL(request.url);
-    const studiesResponse = await bibleStudiesRequest(request, env);
+    const studiesResponse = await bibleStudiesRequest(request, env, studyAdminScript);
     if (studiesResponse) return studiesResponse;
 
     const contentResponse = await siteContentRequest(request, env);
@@ -73,7 +74,7 @@ const worker = {
 
     const path = url.pathname.replace(/\/$/, "") || "/";
     const isEditablePage = (request.method === "GET" || request.method === "HEAD") &&
-      editorPages.some(([page]) => page === path);
+      (editorPages.some(([page]) => page === path) || path === "/bible-studies" || path.startsWith("/bible-studies/"));
 
     // An editable page is rendered from the latest published D1 content, not
     // from a static build. Do not let an older browser validator return a 304.
