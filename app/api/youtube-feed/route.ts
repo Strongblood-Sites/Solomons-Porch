@@ -1,3 +1,4 @@
+import { readYoutubeText, validVideoId, youtubeTimeout } from "../youtube-response";
 // Server-side API route: the browser requests /api/youtube-feed, and this file
 // returns a compact JSON list. Keeping YouTube parsing here means visitors do
 // not each need to understand YouTube's changing HTML format.
@@ -57,7 +58,7 @@ function parseFeed(xml: string): FeedVideo[] {
       const id = body.match(/<yt:videoId>([^<]+)<\/yt:videoId>/)?.[1];
       const title = body.match(/<title>([\s\S]*?)<\/title>/)?.[1];
       const published = body.match(/<published>([^<]+)<\/published>/)?.[1];
-      if (!id || !title || !published) return null;
+      if (!validVideoId(id) || !title || title.length > 2000 || !published) return null;
       const originalTitle = decodeXml(title.trim());
       if (!hasSermonTitleFormat(originalTitle)) return null;
       const details = parseSermonDetails(originalTitle, archiveDate(published));
@@ -102,7 +103,7 @@ function rendererObjects(html: string) {
         data.title?.runs?.map((run: { text?: string }) => run.text ?? "").join("") ??
         data.title?.simpleText;
       const published = data.publishedTimeText?.simpleText ?? "";
-      if (id && title) videos.push({ id, title, published });
+      if (validVideoId(id) && typeof title === "string" && title.length <= 2000) videos.push({ id, title, published });
       marker.lastIndex = end;
     } catch {
       // Ignore non-video or partial renderers and keep reading the tab.
@@ -115,14 +116,14 @@ async function fetchTab(url: string) {
   // A tab can fail independently if YouTube changes its markup. Return null so
   // the other sources can still supply entries.
   try {
-    const response = await fetch(url, { headers, cache: "no-store" });
+    const response = await fetch(url, { headers, cache: "no-store", signal: youtubeTimeout() });
     if (!response.ok) {
       console.warn("YouTube tab returned a non-success response", response.status, url);
       return null;
     }
-    return await response.text();
-  } catch (error) {
-    console.warn("YouTube tab request failed", url, error);
+    return await readYoutubeText(response);
+  } catch {
+    console.warn("YouTube tab request failed");
     return null;
   }
 }
@@ -130,14 +131,14 @@ async function fetchTab(url: string) {
 async function fetchFeed(url: string) {
   // The Atom feed is a simpler backup source and contains reliable upload dates.
   try {
-    const response = await fetch(url, { headers, cache: "no-store" });
+    const response = await fetch(url, { headers, cache: "no-store", signal: youtubeTimeout() });
     if (!response.ok) {
       console.warn("YouTube Atom feed returned a non-success response", response.status);
       return [];
     }
-    return parseFeed(await response.text());
-  } catch (error) {
-    console.warn("YouTube Atom feed request failed", error);
+    return parseFeed(await readYoutubeText(response));
+  } catch {
+    console.warn("YouTube Atom feed request failed");
     return [];
   }
 }

@@ -1,3 +1,4 @@
+import { isSameOriginJson, readBoundedJson, RequestBodyError } from "./request-security";
 import { isSiteAdmin, type AdminAccessEnv } from "./admin-access";
 import { studySession, validStudySlug } from "./study-reader";
 import { validateStudyDocument } from "./study-document";
@@ -13,6 +14,11 @@ const api = "/api/study-notifications";
 const manage = site + api + "/manage";
 const nowIso = () => new Date().toISOString();
 const newToken = () => base64url(crypto.getRandomValues(new Uint8Array(32)));
+// A confirmation link is a single-use bearer capability. Store its digest,
+// not the capability itself; existing pending links remain valid until expiry.
+async function confirmationDigest(token: string): Promise<string> {
+  return "sha256:" + base64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token))));
+}
 const emailOK = (s: unknown): s is string => typeof s === "string" && s.length <= 254 && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(s);
 const enabledEmail = (env: StudyNotificationEnv) => !!env.STUDY_BREVO_API_KEY && emailOK(env.STUDY_EMAIL_FROM);
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
@@ -99,7 +105,7 @@ async function subscribeEmail(db: Db, env: StudyNotificationEnv, input: unknown)
     ON CONFLICT(kind,address) DO UPDATE SET confirm_token=excluded.confirm_token,confirm_expires=excluded.confirm_expires,
       unsubscribe_token=excluded.unsubscribe_token,last_request=excluded.last_request,joined_at=excluded.joined_at,verified_at=NULL
     WHERE active=0 AND (last_request IS NULL OR last_request<?) RETURNING id`)
-    .bind(crypto.randomUUID(),address,now,token,expires,unsubscribe,now,new Date(Date.now()-600000).toISOString()).first();
+    .bind(crypto.randomUUID(),address,now,await confirmationDigest(token),expires,unsubscribe,now,new Date(Date.now()-600000).toISOString()).first();
   if (!claim) return response();
   const link = manage + "?action=confirm&token=" + token;
   const heading = "Confirm your Bible Studies subscription";
@@ -128,7 +134,7 @@ async function manageEmail(req: Request, db: Db): Promise<Response> {
   if (req.method !== "POST" || req.headers.get("Origin") !== url.origin) return managePage("Request not allowed","Please open the subscription link in your browser.","",403);
   if (confirm) {
     const result = await db.prepare(`UPDATE study_notify_subscribers SET active=1,verified_at=?,confirm_token=NULL,confirm_expires=NULL
-      WHERE kind='email' AND confirm_token=? AND confirm_expires>? RETURNING id`).bind(nowIso(),token,nowIso()).first();
+      WHERE kind='email' AND confirm_token IN (?,?) AND confirm_expires>? RETURNING id`).bind(nowIso(),await confirmationDigest(token),token,nowIso()).first();
     return result?managePage("You’re subscribed","You’ll receive an email when a new Bible study is published."):managePage("Link expired or already used","If you still wish to subscribe, return to Bible Studies and enter your email again.","",400);
   }
   // Remove the address and tokens, not merely hide them; pending deliveries are skipped.
@@ -170,10 +176,19 @@ export async function studyNotificationsRequest(req: Request, env: StudyNotifica
   if (!admin && path !== api && path !== api+"/manage") return null;
   if (admin && !await isSiteAdmin(req,env)) return json({error:"Administrator access required."},403);
   if (!env.DB) return json({error:"Subscriptions are temporarily unavailable."},503);
+  if (admin && req.method !== "GET") return json({error:"Method not allowed."},405);
+  let input: Record<string, unknown> = {};
+  if (path === api) {
+    if (req.method !== "GET" && req.method !== "POST") return json({error:"Method not allowed."},405);
+    if (req.method === "POST") {
+      if (!isSameOriginJson(req)) return json({error:"Invalid request."},403);
+      try { input=await readBoundedJson(req,6000); }
+      catch (error) { return json({error:"Invalid or oversized request."},error instanceof RequestBodyError ? error.status : 400); }
+    }
+  }
   try {
     const db = await initialize(env.DB);
     if (admin) {
-      if (req.method !== "GET") return json({error:"Method not allowed."},405);
       const counts = await db.prepare("SELECT kind,COUNT(*) AS total FROM study_notify_subscribers WHERE active=1 GROUP BY kind").all<{kind:string;total:number}>();
       const rows = await db.prepare(`SELECT p.slug,p.title,p.published_at,p.notify,d.status,COUNT(d.subscriber_id) AS total
         FROM study_notify_publications p LEFT JOIN study_notify_deliveries d ON p.slug=d.slug
@@ -184,16 +199,8 @@ export async function studyNotificationsRequest(req: Request, env: StudyNotifica
     }
     if (path === api+"/manage") return await manageEmail(req,db);
     if (req.method === "GET") return json({pushPublicKey:(await getVapid(db)).publicKey,emailEnabled:enabledEmail(env)});
-    if (req.method !== "POST") return json({error:"Method not allowed."},405);
-    if (req.headers.get("Origin") !== url.origin || req.headers.get("Content-Type")?.split(";")[0].trim() !== "application/json") return json({error:"Invalid request."},403);
-    if (Number(req.headers.get("Content-Length"))>6000) return json({error:"Request too large."},413);
-    const raw=await req.text();
-    if (raw.length>6000) return json({error:"Request too large."},413);
-    let input;
-    try { input=JSON.parse(raw); if (!input||typeof input!=="object"||Array.isArray(input)) throw Error(); }
-    catch { return json({error:"Invalid request."},400); }
     if (input.action==="email") return await subscribeEmail(db,env,input.email);
-    if (["push","remove-push","push-status"].includes(input.action)) {
+    if (["push","remove-push","push-status"].includes(String(input.action))) {
       let data: PushSubscriptionData;
       try { data=await validatePushSubscription(input.subscription); } catch { return json({error:"Invalid or unsupported browser subscription."},400); }
       if (input.action==="push-status") {

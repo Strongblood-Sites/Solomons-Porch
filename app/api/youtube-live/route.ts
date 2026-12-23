@@ -1,3 +1,4 @@
+import { readYoutubeText, validVideoId, youtubeTimeout } from "../youtube-response";
 // Server-side endpoint used by the YouTube ribbon. It returns live status as
 // JSON so the browser component does not have to parse YouTube HTML itself.
 const CHANNEL_ID = "UCRv0cynzjFgP-VIpN0n4yPA";
@@ -17,7 +18,8 @@ function decodeHtml(value: string) {
 }
 
 function videoIdFrom(url: string, html: string) {
-  return new URL(url).searchParams.get("v") ?? html.match(/"videoId":"([\w-]{11})"/)?.[1] ?? null;
+  const value = new URL(url).searchParams.get("v") ?? html.match(/"videoId":"([\w-]{11})"/)?.[1];
+  return validVideoId(value) ? value : null;
 }
 
 export async function GET() {
@@ -25,13 +27,14 @@ export async function GET() {
     const response = await fetch(`https://www.youtube.com/channel/${CHANNEL_ID}/live`, {
       headers: requestHeaders,
       redirect: "follow",
+      signal: youtubeTimeout(),
       next: { revalidate: 60 },
     });
     if (!response.ok) throw new Error("YouTube live status was unavailable");
 
     // YouTube's live page includes a machine-readable live flag and video ID.
     // Both are checked so a stale URL is not shown as an active stream.
-    const html = await response.text();
+    const html = await readYoutubeText(response);
     const isLive = /"isLiveNow":true/.test(html) || /BADGE_STYLE_TYPE_LIVE_NOW/.test(html);
     const videoId = isLive ? videoIdFrom(response.url, html) : null;
     const title = isLive

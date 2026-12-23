@@ -1,3 +1,4 @@
+import { withSecurityHeaders } from "./request-security";
 /**
  * Cloudflare Worker entry point for the site. A Worker is a small web server
  * function that handles each request; this one mostly hands requests to Vinext.
@@ -44,6 +45,11 @@ const worker = {
     ctx.waitUntil(runStudyNotifications(env));
   },
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    return withSecurityHeaders(await routeRequest(request, env, ctx));
+  },
+};
+
+async function routeRequest(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     // Route optimized-image requests through Cloudflare's image service; send
     // every other URL to the regular Vinext page/router handler.
     const url = new URL(request.url);
@@ -107,8 +113,7 @@ const worker = {
       statusText: response.statusText,
       headers: responseHeaders,
     });
-  },
-};
+}
 
 export default worker;
 

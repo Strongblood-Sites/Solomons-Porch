@@ -13,6 +13,8 @@ on:
       - 'tests/study-editor.browser.mjs'
       - 'tests/study-reader.test.mjs'
       - 'tests/study-notifications.test.mjs'
+      - 'tests/security-regression.test.mjs'
+      - 'tests/security-source-loader.mjs'
       - 'app/directory/DirectoryFeedback.tsx'
       - 'app/SiteHeader.tsx'
       - 'app/page.tsx'
@@ -47,14 +49,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: node --test tests/site-content.test.mjs tests/directory-feedback.test.mjs tests/bible-studies.test.mjs tests/study-reader.test.mjs tests/study-notifications.test.mjs
+      - run: node --test tests/security-regression.test.mjs tests/site-content.test.mjs tests/directory-feedback.test.mjs tests/bible-studies.test.mjs tests/study-reader.test.mjs tests/study-notifications.test.mjs
       - run: npx playwright install --with-deps chromium
       - run: npm run test:editor
 
@@ -64,10 +68,12 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Check out source
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 22
           cache: npm
@@ -81,7 +87,7 @@ jobs:
           DIRECTORY_D1_DATABASE_ID: ${{ vars.DIRECTORY_D1_DATABASE_ID }}
 
       - name: Verify publishing and cache behavior
-        run: node --test tests/site-content.test.mjs tests/bible-studies.test.mjs tests/study-reader.test.mjs tests/study-notifications.test.mjs
+        run: node --test tests/security-regression.test.mjs tests/site-content.test.mjs tests/directory-feedback.test.mjs tests/bible-studies.test.mjs tests/study-reader.test.mjs tests/study-notifications.test.mjs
 
       - name: Install Chromium for editor regression tests
         run: npx playwright install --with-deps chromium

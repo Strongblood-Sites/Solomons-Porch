@@ -301,6 +301,7 @@ function parseCsv(text){
  if(!headers.length||!headers.some(header=>header==="name"))throw Error("CSV needs a name column.");
  if(new Set(headers).size!==headers.length)throw Error("CSV has duplicate column names.");
  return rows.filter(values=>values.some(value=>value.trim()!=="")).map(values=>{
+   if(values.length!==headers.length)throw Error("CSV row has the wrong number of columns. Check its delimiters and quotes.");
    const result={};
    headers.forEach((header,index)=>{if(fields.includes(header)||header==="id")result[header]=values[index]??"";});
    return result;
@@ -330,11 +331,14 @@ function csvRecord(row,rowNumber,updateOnly=false){
  return {input,action:existing?"update":"add",name:input.name};
 }
 async function previewCsv(mode=$("csv-mode").value){
+ csvPlan=[]; $("csv-apply").disabled=true;
  const file=$("csv-file").files?.[0];
  if(!file)throw Error("Choose a CSV file first.");
+ if(file.size>5*1024*1024)throw Error("CSV exceeds 5 MiB. Split it into smaller files.");
  csvPlanMode=mode;
  $("csv-mode").value=mode;
  const rows=parseCsv(await file.text());
+ if(rows.length>2000)throw Error("CSV exceeds 2,000 records. Split it into smaller files.");
  const plan=[],errors=[];let skipped=0;
  rows.forEach((row,index)=>{try{const item=csvRecord(row,index+2,mode==="update");if(item)plan.push({...item,row:index+2});else skipped++;}catch(error){errors.push(error instanceof Error?error.message:String(error));}});
  csvPlan=plan;

@@ -1,16 +1,21 @@
-import { Miniflare } from "miniflare";
+import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
+import { readdirSync } from "node:fs";
 
 test("Cloudflare Worker renders searchable published studies without exposing draft or future scheduled content", async () => {
   const root = resolve("dist/server");
-  const mf = new Miniflare({
-    modules: true, modulesRoot: root, scriptPath: resolve(root, "index.js"),
+  // Miniflare 5 requires explicit module manifests. Enumerate the same local
+  // JS files previously included by the v4 modulesRules glob; main comes first.
+  const modules = ["index.js", ...readdirSync(root, { recursive: true })
+    .filter(path => path !== "index.js" && /\.m?js$/.test(path))]
+    .map(path => ({ type: "ESModule", path: resolve(root, path) }));
+  const mf = new Miniflare(convertV4MiniflareOptions({
+    modules, modulesRoot: root,
     compatibilityDate: "2026-05-15", compatibilityFlags: ["nodejs_compat"],
     d1Databases: { DB: "local-study-ssr-test" },
-    modulesRules: [{ type: "ESModule", include: ["**/*.js", "**/*.mjs"] }],
-  });
+  }));
   try {
     const db = await mf.getD1Database("DB");
     await db.prepare("CREATE TABLE bible_studies (slug TEXT PRIMARY KEY, revision INTEGER NOT NULL DEFAULT 1, draft TEXT NOT NULL, published TEXT, published_at TEXT, scheduled TEXT, scheduled_at TEXT, updated_at TEXT NOT NULL)").run();

@@ -1,3 +1,4 @@
+import { isSameOriginJson, readBoundedJson, RequestBodyError } from "./request-security";
 import { isSiteAdmin, type AdminAccessEnv } from "./admin-access";
 
 // Worker-only database API. No credentials or database access reach the browser.
@@ -71,11 +72,10 @@ export async function directoryRequest(req:Request,env:DirectoryEnv):Promise<Res
     }
     if(req.method!=="POST")return json({error:"Method not allowed"},405);
     // Same-origin JSON only; avoids cross-site form submission and CSRF.
-    if(req.headers.get("Origin")!==url.origin||!req.headers.get("Content-Type")?.startsWith("application/json"))return json({error:"Invalid origin or request format"},403);
-    const body=await req.text();
-    if(body.length>30000)return json({error:"Request too large"},413);
+    if(!isSameOriginJson(req))return json({error:"Invalid origin or request format"},403);
     let input: Row;
-    try{input=JSON.parse(body);if(!input||Array.isArray(input)||typeof input!=="object")throw Error();}catch{return json({error:"Invalid JSON"},400);}
+    try { input=await readBoundedJson(req,30000); }
+    catch(error) { return json({error:"Invalid or oversized request"},error instanceof RequestBodyError ? error.status : 400); }
     const id=input.id;
     if(id!=null&&(!Number.isSafeInteger(id)||Number(id)<1))return json({error:"Invalid record ID"},400);
     let values:(string|number|null)[];

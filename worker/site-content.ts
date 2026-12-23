@@ -1,3 +1,4 @@
+import { isSameOriginJson, readBoundedJson, RequestBodyError } from "./request-security";
 import {
   editorEndpoint,
   editorPages,
@@ -51,23 +52,14 @@ export async function siteContentRequest(request: Request, env: ContentEnv) {
       return json(contentState(row));
     }
     if (request.method !== "PUT") return json({ error: "Method not allowed." }, 405);
-    if (request.headers.get("Origin") !== url.origin ||
-        request.headers.get("Content-Type")?.split(";")[0].trim() !== "application/json") {
+    if (!isSameOriginJson(request)) {
       return json({ error: "Invalid origin or request format." }, 403);
     }
-
-    if (Number(request.headers.get("content-length")) > maxContentBytes) {
-      return json({ error: "The draft is too large." }, 413);
-    }
-    const body = await request.text();
-    if (new TextEncoder().encode(body).length > maxContentBytes) {
-      return json({ error: "The draft is too large." }, 413);
-    }
-
-    let input: { action: unknown; revision: unknown; values: unknown };
+    let input: Record<string, unknown>;
+    try { input = await readBoundedJson(request, maxContentBytes); }
+    catch (error) { return json({ error: "Invalid or oversized draft." }, error instanceof RequestBodyError ? error.status : 400); }
     let values: string;
     try {
-      input = JSON.parse(body);
       if ((input.action !== "save" && input.action !== "publish") ||
           typeof input.revision !== "number" || !Number.isSafeInteger(input.revision) ||
           input.revision < 0) {

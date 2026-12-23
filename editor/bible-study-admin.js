@@ -6,7 +6,7 @@ const metadata=["title","author","category","summary"];
 const endpoint="/admin/api/bible-studies", recoveryKey="solomons-porch-study-recovery-v2";
 const toolbar=$("toolbar");
 const slugify=v=>v.normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,120).replace(/-+$/,"");
-const validSlug=s=>/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s)&&s.length<=120;
+const validSlug=s=>typeof s==="string"&&s.length<=120&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s);
 let studies=[],state={slug:"",revision:0,published:false,scheduledAt:null},dirty=false,busy=false,preview=false,slugManual=false,timer,recoveryTimer,statsTimer,changeVersion=0,loaded=false,writer,resetting=false,recovery=null,conflict=false,modalAction=null,modalSelection=null;
 const status=(message,error=false)=>{$("status").textContent=message;$("status").classList.toggle("error",error)};
 const getDoc=()=>({...Object.fromEntries(metadata.map(k=>[k,$(k).value])),body:bodyFromHtml(writer.getHTML())});

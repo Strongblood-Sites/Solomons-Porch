@@ -7,7 +7,10 @@ test("stores feedback, sends notices, and publishes only approved church details
   const { default: worker } = await import("../dist/server/index.js");
   const sqlite = new DatabaseSync(":memory:");
   t.after(() => sqlite.close());
-  sqlite.exec(await readFile(new URL("../database/migrations/0001_directory.sql", import.meta.url), "utf8"));
+  const migration = await readFile(new URL("../database/migrations/0001_directory.sql", import.meta.url), "utf8");
+  sqlite.exec(migration.slice(0, migration.indexOf("INSERT INTO directory_entries")));
+  sqlite.prepare("INSERT INTO directory_entries(id,name,city,country,latitude,longitude) VALUES(1,?,?,?,?,?)")
+    .run("Synthetic fellowship", "Example", "Testland", 1, 2);
 
   const certOrigin = "https://example.cloudflareaccess.com";
   const email = "admin@example.test";

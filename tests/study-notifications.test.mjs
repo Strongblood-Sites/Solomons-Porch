@@ -98,6 +98,11 @@ test("opt-in, scheduled first publications, suppression, unsubscribe and deliver
   const confirmEmail=JSON.parse(calls[0].options.body);
   assert.match(confirmEmail.subject,/Confirm/);
   const link=confirmEmail.textContent.match(/https:\/\/\S+/)[0], confirmPath=new URL(link).pathname+new URL(link).search;
+  const rawConfirmation=new URL(link).searchParams.get("token");
+  const savedConfirmation=sqlite.prepare("SELECT confirm_token FROM study_notify_subscribers WHERE kind='email'").get().confirm_token;
+  assert.match(savedConfirmation,/^sha256:[A-Za-z0-9_-]{43}$/);
+  assert.notEqual(savedConfirmation,rawConfirmation);
+
   assert.equal((await post({action:"email",email:"reader@example.test"})).status,200);
   assert.equal(calls.length,1);
   assert.equal((await req(confirmPath)).status,200);
@@ -110,6 +115,7 @@ test("opt-in, scheduled first publications, suppression, unsubscribe and deliver
   const confirmed=await req(confirmPath,{method:"POST",headers:{Origin:origin}});
   assert.equal(confirmed.status,200);
   assert.match(await confirmed.text(),/subscribed/);
+  assert.equal((await req(confirmPath,{method:"POST",headers:{Origin:origin}})).status,400);
   const before=new Date(Date.now()-500).toISOString();
   sqlite.prepare("UPDATE study_notify_subscribers SET verified_at=? WHERE active=1").run(before);
   insert("draft",body("Private draft"));

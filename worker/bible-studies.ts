@@ -1,3 +1,4 @@
+import { isSameOriginJson, readBoundedJson, RequestBodyError } from "./request-security";
 import { isSiteAdmin, type AdminAccessEnv } from "./admin-access";
 import { validateStudyDocument, renderStudyDocument, studyText, type StudyDocument } from "./study-document";
 import { studyAdminHtml } from "./bible-study-admin";
@@ -36,7 +37,7 @@ export async function bibleStudiesRequest(req: Request, env: Env, studyAdminScri
   if (!env.DB) return json({ error: "Bible Studies storage is unavailable." }, 503);
   if (!admin && req.method !== "GET") return json({ error: "Method not allowed." }, 405);
   if (admin && req.method !== "GET" && req.method !== "POST") return json({ error: "Method not allowed." }, 405);
-  if (req.method === "POST" && (req.headers.get("Origin") !== url.origin || req.headers.get("Content-Type")?.split(";")[0].trim() !== "application/json")) return json({ error: "Invalid origin or request format." }, 403);
+  if (req.method === "POST" && !isSameOriginJson(req)) return json({ error: "Invalid origin or request format." }, 403);
   const slug = url.searchParams.get("slug");
   if (slug !== null && !validStudySlug(slug)) return json({ error: "Invalid study address." }, 400);
   const now = new Date().toISOString();
@@ -66,12 +67,9 @@ export async function bibleStudiesRequest(req: Request, env: Env, studyAdminScri
           published: !!item.document, scheduledAt: row.scheduled_at && row.scheduled_at > now ? row.scheduled_at : null };
       }) });
     }
-    if (Number(req.headers.get("Content-Length")) > 600000) return json({ error: "Study is too large." }, 413);
-    const raw = await req.text();
-    if (new TextEncoder().encode(raw).length > 600000) return json({ error: "Study is too large." }, 413);
     let input: Record<string, unknown>;
-    try { input = JSON.parse(raw); if (!input || typeof input !== "object" || Array.isArray(input)) throw Error(); }
-    catch { return json({ error: "Invalid JSON." }, 400); }
+    try { input = await readBoundedJson(req, 600000); }
+    catch (error) { return json({ error: "Invalid or oversized study." }, error instanceof RequestBodyError ? error.status : 400); }
     const key = input.slug;
     const revision = input.revision;
     const action = input.action;

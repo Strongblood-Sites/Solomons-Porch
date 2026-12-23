@@ -1,0 +1,50 @@
+name: Security verification
+
+on:
+  pull_request:
+  push:
+    branches: ['security/**', main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Scan credential signatures (redacted)
+        run: python3 scripts/security-secret-scan.py
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+      - name: Static checks of hardened trust-boundary modules
+        run: |
+          node --check worker/request-security.ts
+          node --check worker/admin-access.ts
+          npx --no-install eslint worker/request-security.ts worker/admin-access.ts
+      - name: Build without production bindings
+        run: npm run build
+      - name: Run security regressions with synthetic data
+        run: node --test tests/security-regression.test.mjs tests/site-content.test.mjs tests/directory-feedback.test.mjs tests/bible-studies.test.mjs tests/study-reader.test.mjs tests/study-notifications.test.mjs
+
+  dependency-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+      - name: Check locked dependencies against npm advisories
+        run: npm audit --audit=true --audit-level=high --fetch-retries=1 --fetch-timeout=30000

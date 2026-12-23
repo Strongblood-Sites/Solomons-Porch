@@ -41,3 +41,15 @@ next-env.d.ts
 /outputs/
 /work/
 /worker/generated/
+
+# Cloudflare development secrets and local recovery artifacts
+.dev.vars
+.dev.vars.*
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+*.sql.gz
+/backups/

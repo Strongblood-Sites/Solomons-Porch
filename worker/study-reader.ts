@@ -4,7 +4,7 @@ export const studySchema = `CREATE TABLE IF NOT EXISTS bible_studies (
   slug TEXT PRIMARY KEY, revision INTEGER NOT NULL DEFAULT 1, draft TEXT NOT NULL,
   published TEXT, published_at TEXT, scheduled TEXT, scheduled_at TEXT, updated_at TEXT NOT NULL
 )`;
-export const validStudySlug = (s: unknown): s is string => typeof s === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s) && s.length <= 120;
+export const validStudySlug = (s: unknown): s is string => typeof s === "string" && s.length <= 120 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s);
 
 export type PublicStudy = {
   slug: string; title: string; author: string; category: string; summary: string;
