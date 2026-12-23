@@ -5,16 +5,18 @@ import { base64url, createVapidKeys, sendWebPush, validatePushSubscription, type
 
 export interface StudyNotificationEnv extends AdminAccessEnv {
   DB?: D1Database;
-  STUDY_BREVO_API_KEY?: string;
-  STUDY_EMAIL_FROM?: string;
+  STUDY_GMAIL_BRIDGE_SECRET?: string;
+  STUDY_GMAIL_FROM?: string;
 }
 const site = "https://solomonsporchchurch.com";
 const api = "/api/study-notifications";
 const manage = site + api + "/manage";
 const nowIso = () => new Date().toISOString();
 const newToken = () => base64url(crypto.getRandomValues(new Uint8Array(32)));
-const emailOK = (s: unknown): s is string => typeof s === "string" && s.length <= 254 && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(s);
-const enabledEmail = (env: StudyNotificationEnv) => !!env.STUDY_BREVO_API_KEY && emailOK(env.STUDY_EMAIL_FROM);
+const emailOK = (s: unknown): s is string => typeof s === "string" && s.length <= 254 && /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z0-9-]+$/i.test(s);
+const gmailSender = (env: StudyNotificationEnv) => (env.STUDY_GMAIL_FROM ?? "solomonsporchmessagechurch@gmail.com").trim().toLowerCase();
+const gmailConfigured = (env: StudyNotificationEnv) => /^[A-Za-z0-9_-]{43,128}$/.test(env.STUDY_GMAIL_BRIDGE_SECRET ?? "") && emailOK(gmailSender(env)) && /@gmail\.com$/i.test(gmailSender(env));
+const bridgePath = api + "/gmail-bridge";
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
 const escape = (value: string) => value.replace(/[&<>"']/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[char]!);
 
@@ -34,6 +36,10 @@ const schemas = [
   `CREATE TABLE IF NOT EXISTS study_notify_daily (
     day TEXT NOT NULL, category TEXT NOT NULL, count INTEGER NOT NULL, PRIMARY KEY(day,category))`,
   `CREATE INDEX IF NOT EXISTS study_notify_pending ON study_notify_deliveries(status,next_attempt)`,
+  `CREATE TABLE IF NOT EXISTS study_notify_mail_jobs (
+    id TEXT PRIMARY KEY, subscriber_id TEXT NOT NULL, slug TEXT, status TEXT NOT NULL DEFAULT 'queued',
+    claim_token TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, UNIQUE(slug,subscriber_id))`,
+  `CREATE INDEX IF NOT EXISTS study_notify_mail_pending ON study_notify_mail_jobs(status,created_at)`,
 ];
 type Db = D1DatabaseSession;
 type Subscriber = { id: string; kind: "email" | "push"; address: string; data: string | null; active: number; joined_at: string; verified_at: string | null; confirm_token: string | null; confirm_expires: string | null; unsubscribe_token: string | null; last_request: string | null };
@@ -71,26 +77,39 @@ async function reserve(db: Db, category: string, limit: number): Promise<boolean
     ON CONFLICT(day,category) DO UPDATE SET count=count+1 WHERE count<? RETURNING count`)
     .bind(nowIso().slice(0,10),category,limit).first();
 }
-async function sendEmail(env: StudyNotificationEnv, to: string, subject: string, htmlContent: string, textContent: string): Promise<Response> {
-  return fetch("https://api.brevo.com/v3/smtp/email", {
-    method: "POST", redirect: "error", signal: AbortSignal.timeout(15000),
-    headers: { "api-key": env.STUDY_BREVO_API_KEY!, "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({ sender: { name: "Solomon’s Porch", email: env.STUDY_EMAIL_FROM }, to: [{ email: to }], subject, htmlContent, textContent }),
-  });
+// The dedicated Gmail account polls the Worker. No public Apps Script web app,
+// Gmail password, refresh token, or mailbox-reading scope is needed.
+async function enabledEmail(db: Db, env: StudyNotificationEnv): Promise<boolean> {
+  if (!gmailConfigured(env)) return false;
+  const row=await db.prepare("SELECT value FROM study_notify_settings WHERE name='gmail_bridge_seen'").first<{value:string}>();
+  if (!row) return false;
+  try {
+    const info=JSON.parse(row.value);
+    return info.sender===gmailSender(env) && Date.parse(info.seen)>Date.now()-20*60000;
+  } catch { return false; }
+}
+async function bridgeAuthorized(req: Request, env: StudyNotificationEnv): Promise<boolean> {
+  if (!gmailConfigured(env)) return false;
+  const supplied=req.headers.get("Authorization");
+  if (!supplied || supplied.length>140 || !supplied.startsWith("Bearer ")) return false;
+  const enc=new TextEncoder();
+  const a=new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode(supplied.slice(7))));
+  const b=new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode(env.STUDY_GMAIL_BRIDGE_SECRET!)));
+  let diff=0; for(let i=0;i<a.length;i++) diff|=a[i]^b[i];
+  return diff===0;
 }
 const emailHtml = (heading: string, body: string, link: string, label: string, footer = "") =>
   `<html><body style="margin:0;padding:24px;background:#f5f1e9;color:#27241f;font:16px Georgia,serif"><div style="max-width:600px;margin:auto;padding:24px;background:white;border:1px solid #d9d3c6"><p style="font-size:14px;color:#805b20">Solomon’s Porch · Bible Studies</p><h1 style="font-size:26px">${escape(heading)}</h1><p>${escape(body)}</p><p><a style="color:#805b20" href="${escape(link)}">${escape(label)}</a></p>${footer}</div></body></html>`;
 
 async function subscribeEmail(db: Db, env: StudyNotificationEnv, input: unknown): Promise<Response> {
-  if (!enabledEmail(env)) return json({error:"Email subscriptions are not available yet."},503);
+  if (!await enabledEmail(db,env)) return json({error:"Email subscriptions are not available yet."},503);
   if (!emailOK(input)) return json({error:"Enter a valid email address."},400);
   const address = input.trim().toLowerCase(), now = nowIso();
-  const response = () => json({ok:true,message:"If this address is not already subscribed, check your inbox for a confirmation link."});
+  const response = () => json({ok:true,message:"If this address is not already subscribed, check your inbox in the next few minutes for a confirmation link."});
   const row = await db.prepare("SELECT * FROM study_notify_subscribers WHERE kind='email' AND address=?").bind(address).first<Subscriber>();
   if (row?.active || (row?.last_request && Date.parse(now)-Date.parse(row.last_request)<600000)) return response();
-  // Maximum 40 confirmation messages and 250 total emails per UTC day;
-  // the provider's free-plan limit is 300. Do not attempt sends past this cap.
-  if (!await reserve(db,"confirmation",40) || !await reserve(db,"email",250))
+  // Strict signup cap; the bridge separately caps all claimed mail per day.
+  if (!await reserve(db,"confirmation",20))
     return json({error:"Email signups are temporarily at capacity. Please try again tomorrow."},429);
   const token = newToken(), unsubscribe = newToken(), expires = new Date(Date.now()+48*3600000).toISOString();
   const claim = await db.prepare(`INSERT INTO study_notify_subscribers
@@ -99,16 +118,82 @@ async function subscribeEmail(db: Db, env: StudyNotificationEnv, input: unknown)
     ON CONFLICT(kind,address) DO UPDATE SET confirm_token=excluded.confirm_token,confirm_expires=excluded.confirm_expires,
       unsubscribe_token=excluded.unsubscribe_token,last_request=excluded.last_request,joined_at=excluded.joined_at,verified_at=NULL
     WHERE active=0 AND (last_request IS NULL OR last_request<?) RETURNING id`)
-    .bind(crypto.randomUUID(),address,now,token,expires,unsubscribe,now,new Date(Date.now()-600000).toISOString()).first();
+    .bind(crypto.randomUUID(),address,now,token,expires,unsubscribe,now,new Date(Date.now()-600000).toISOString()).first<{id:string}>();
   if (!claim) return response();
-  const link = manage + "?action=confirm&token=" + token;
-  const heading = "Confirm your Bible Studies subscription";
-  const body = "You requested email announcements from Solomon’s Porch. Confirm your subscription below. If you did not request this, ignore this email.";
-  try {
-    const out = await sendEmail(env,address,heading,emailHtml(heading,body,link,"Confirm subscription"),body+"\n\n"+link);
-    if (out.ok) return response();
-  } catch { /* Do not expose provider errors, credentials or addresses. */ }
-  return json({error:"The confirmation email could not be sent. Please try again later."},503);
+  await db.prepare("INSERT INTO study_notify_mail_jobs(id,subscriber_id,slug,status,created_at,updated_at) VALUES(?,?,NULL,'queued',?,?)")
+    .bind(crypto.randomUUID(),claim.id,now,now).run();
+  return response();
+}
+
+type MailJob = {
+  id:string; subscriber_id:string; slug:string|null; status:string; claim_token:string|null;
+  created_at:string; address:string; confirm_token:string|null; unsubscribe_token:string|null; title:string|null;
+};
+// The queue contains identifiers, never duplicate recipient addresses or message bodies.
+const eligibleMail = `EXISTS(SELECT 1 FROM study_notify_subscribers s WHERE s.id=study_notify_mail_jobs.subscriber_id AND s.kind='email'
+  AND ((study_notify_mail_jobs.slug IS NULL AND s.active=0 AND s.last_request=study_notify_mail_jobs.created_at AND s.confirm_expires>?)
+    OR (study_notify_mail_jobs.slug IS NOT NULL AND s.active=1 AND EXISTS(
+      SELECT 1 FROM bible_studies b WHERE b.slug=study_notify_mail_jobs.slug AND (b.published IS NOT NULL OR (b.scheduled IS NOT NULL AND b.scheduled_at<=?))))))`;
+async function reconcileMail(db:Db,now:string) {
+  await db.prepare(`UPDATE study_notify_mail_jobs SET status='cancelled',claim_token=NULL,updated_at=? WHERE status='queued' AND NOT (${eligibleMail})`).bind(now,now,now).run();
+  // Never replay a potentially successful send if a script crashed before ACK.
+  await db.prepare("UPDATE study_notify_mail_jobs SET status='unknown',claim_token=NULL,updated_at=? WHERE status='sending' AND updated_at<?")
+    .bind(now,new Date(Date.now()-15*60000).toISOString()).run();
+  await db.prepare(`UPDATE study_notify_deliveries SET status=(
+    SELECT j.status FROM study_notify_mail_jobs j WHERE j.slug=study_notify_deliveries.slug AND j.subscriber_id=study_notify_deliveries.subscriber_id
+  ),updated_at=? WHERE status IN ('pending','queued','sending') AND EXISTS(
+    SELECT 1 FROM study_notify_mail_jobs j WHERE j.slug=study_notify_deliveries.slug AND j.subscriber_id=study_notify_deliveries.subscriber_id AND j.status<>study_notify_deliveries.status)`).bind(now).run();
+}
+function mailMessage(job:MailJob) {
+  if (!job.slug) {
+    const subject="Confirm your Bible Studies subscription";
+    const text="You requested email announcements from Solomon’s Porch. Confirm your subscription below. If you did not request this, ignore this email.";
+    const link=manage+"?action=confirm&token="+job.confirm_token;
+    return {to:job.address,subject,html:emailHtml(subject,text,link,"Confirm subscription"),text:text+"\n\n"+link};
+  }
+  const title=job.title??"New Bible Study";
+  const link=site+"/bible-studies/"+job.slug, unsub=manage+"?action=unsubscribe&token="+job.unsubscribe_token;
+  const subject="New Bible Study: "+title.replace(/[\r\n]+/g," ").slice(0,150);
+  const text="A new Bible study is available from Solomon’s Porch.";
+  return {to:job.address,subject,html:emailHtml(title,text,link,"Read the Bible study",`<p style="font-size:13px;color:#666">You subscribed to Bible Studies updates. <a href="${escape(unsub)}">Unsubscribe</a></p>`),text:title+"\n"+text+"\n"+link+"\n\nUnsubscribe: "+unsub};
+}
+async function gmailBridge(req:Request,db:Db,env:StudyNotificationEnv):Promise<Response> {
+  if (req.method!=="POST" || req.headers.get("Content-Type")?.split(";")[0].trim()!=="application/json") return json({error:"Invalid request."},400);
+  if (Number(req.headers.get("Content-Length"))>2048) return json({error:"Request too large."},413);
+  const raw=await req.text();if(raw.length>2048)return json({error:"Request too large."},413);
+  let data:Record<string,unknown>;
+  try {data=JSON.parse(raw);if(!data||typeof data!=="object"||Array.isArray(data))throw Error();}catch{return json({error:"Invalid request."},400);}
+  if (typeof data.sender!=="string" || data.sender.toLowerCase()!==gmailSender(env)) return json({error:"Sender not authorized."},403);
+  const now=nowIso();
+  await db.prepare("INSERT INTO study_notify_settings(name,value) VALUES('gmail_bridge_seen',?) ON CONFLICT(name) DO UPDATE SET value=excluded.value")
+    .bind(JSON.stringify({sender:gmailSender(env),seen:now})).run();
+  if (data.action==="ping") return json({ok:true});
+  if (data.action==="ack") {
+    if(typeof data.id!=="string"||!/^[-0-9a-f]{36}$/.test(data.id)||typeof data.claimToken!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(data.claimToken)||!["accepted","unknown","failed"].includes(String(data.status))) return json({error:"Invalid acknowledgement."},400);
+    const won=await db.prepare("UPDATE study_notify_mail_jobs SET status=?,claim_token=NULL,updated_at=? WHERE id=? AND status='sending' AND claim_token=? RETURNING id")
+      .bind(data.status,now,data.id,data.claimToken).first();
+    if (!won) return json({error:"Claim no longer active."},409);
+    await reconcileMail(db,now);
+    return json({ok:true});
+  }
+  if(data.action!=="claim")return json({error:"Unknown bridge action."},400);
+  await reconcileMail(db,now);
+  const job=await db.prepare(`SELECT id FROM study_notify_mail_jobs WHERE status='queued' AND ${eligibleMail} ORDER BY CASE WHEN slug IS NULL THEN 0 ELSE 1 END,created_at LIMIT 1`).bind(now,now).first<{id:string}>();
+  if (!job) return json({job:null});
+  // Cap claims, not enqueues, so a backlog cannot exceed the free plan's
+  // daily allowance. Apps Script also checks Google's actual remaining quota.
+  if (!await reserve(db,"gmail-send",80)) return json({job:null,atCapacity:true});
+  const claimToken=newToken();
+  const won=await db.prepare(`UPDATE study_notify_mail_jobs SET status='sending',claim_token=?,updated_at=? WHERE id=? AND status='queued' AND ${eligibleMail} RETURNING id`).bind(claimToken,now,job.id,now,now).first();
+  if (!won) return json({job:null});
+  const row=await db.prepare(`SELECT j.*,s.address,s.confirm_token,s.unsubscribe_token,p.title FROM study_notify_mail_jobs j
+    JOIN study_notify_subscribers s ON s.id=j.subscriber_id LEFT JOIN study_notify_publications p ON p.slug=j.slug
+    WHERE j.id=? AND j.status='sending' AND j.claim_token=? AND ${eligibleMail.replaceAll("study_notify_mail_jobs.","j.")}`).bind(job.id,claimToken,now,now).first<MailJob>();
+  if (!row || !emailOK(row.address)) {
+    await db.prepare("UPDATE study_notify_mail_jobs SET status='cancelled',claim_token=NULL,updated_at=? WHERE id=? AND claim_token=?").bind(now,job.id,claimToken).run();
+    await reconcileMail(db,now);return json({job:null});
+  }
+  return json({job:{id:row.id,claimToken,...mailMessage(row)}});
 }
 
 function managePage(title: string, body: string, form = "", status = 200): Response {
@@ -167,11 +252,13 @@ export async function studyNotificationsRequest(req: Request, env: StudyNotifica
   if (path === "/study-notifications.webmanifest" && req.method === "GET") return manifest();
   if (path === "/study-notifications-sw.js" && req.method === "GET") return new Response(pushWorker,{headers:{"Content-Type":"text/javascript; charset=utf-8","Cache-Control":"no-cache","X-Content-Type-Options":"nosniff","Service-Worker-Allowed":"/"}});
   const admin = path === "/admin/study-notifications";
-  if (!admin && path !== api && path !== api+"/manage") return null;
+  if (!admin && path !== api && path !== api+"/manage" && path !== bridgePath) return null;
+  if (path===bridgePath && !await bridgeAuthorized(req,env)) return json({error:"Bridge authentication required."},403);
   if (admin && !await isSiteAdmin(req,env)) return json({error:"Administrator access required."},403);
   if (!env.DB) return json({error:"Subscriptions are temporarily unavailable."},503);
   try {
     const db = await initialize(env.DB);
+    if (path===bridgePath) return await gmailBridge(req,db,env);
     if (admin) {
       if (req.method !== "GET") return json({error:"Method not allowed."},405);
       const counts = await db.prepare("SELECT kind,COUNT(*) AS total FROM study_notify_subscribers WHERE active=1 GROUP BY kind").all<{kind:string;total:number}>();
@@ -180,10 +267,10 @@ export async function studyNotificationsRequest(req: Request, env: StudyNotifica
         WHERE p.notify=1 GROUP BY p.slug,d.status ORDER BY p.published_at DESC LIMIT 100`).all<{slug:string;title:string;published_at:string;status:string|null;total:number}>();
       const numberOf = (kind:string) => counts.results.find(row=>row.kind===kind)?.total??0;
       const history = rows.results.map(row=>`<tr><td><a href="/bible-studies/${escape(row.slug)}">${escape(row.title)}</a></td><td>${escape(row.published_at)}</td><td>${escape(row.status??"No recipients")}</td><td>${row.total}</td></tr>`).join("");
-      return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bible Studies notifications</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:950px;margin:auto;padding:24px;color:#27241f}a{color:#805b20}td,th{padding:8px;text-align:left;border-bottom:1px solid #ddd}table{width:100%;border-collapse:collapse}section{overflow:auto}h1{font-family:Georgia,serif}</style><p><a href="/admin/bible-studies">← Bible Studies editor</a></p><h1>Study notifications</h1><p><strong>${numberOf("email")}</strong> confirmed email subscribers · <strong>${numberOf("push")}</strong> subscribed devices</p><p>Email service: ${enabledEmail(env)?"configured":"not configured — see repository setup instructions"}. Notifications are sent automatically within five minutes of first publication, subject to delivery and daily limits.</p><h2>Recent deliveries</h2><section><table><thead><tr><th>Study</th><th>Published (UTC)</th><th>Status</th><th>Recipients</th></tr></thead><tbody>${history||"<tr><td colspan='4'>No notifications yet.</td></tr>"}</tbody></table></section><p>Accepted means a provider accepted the notification; it does not prove the recipient saw it.</p></html>`,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'"}});
+      return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bible Studies notifications</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:950px;margin:auto;padding:24px;color:#27241f}a{color:#805b20}td,th{padding:8px;text-align:left;border-bottom:1px solid #ddd}table{width:100%;border-collapse:collapse}section{overflow:auto}h1{font-family:Georgia,serif}</style><p><a href="/admin/bible-studies">← Bible Studies editor</a></p><h1>Study notifications</h1><p><strong>${numberOf("email")}</strong> confirmed email subscribers · <strong>${numberOf("push")}</strong> subscribed devices</p><p>Email service: ${await enabledEmail(db,env)?"Gmail connected":gmailConfigured(env)?"waiting for the Gmail bridge":"not configured — see repository setup instructions"}. Device notifications normally go out within five minutes; email delivery may take up to ten minutes, subject to quotas.</p><h2>Recent deliveries</h2><section><table><thead><tr><th>Study</th><th>Published (UTC)</th><th>Status</th><th>Recipients</th></tr></thead><tbody>${history||"<tr><td colspan='4'>No notifications yet.</td></tr>"}</tbody></table></section><p>Accepted means a provider accepted the notification; it does not prove the recipient saw it.</p></html>`,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'"}});
     }
     if (path === api+"/manage") return await manageEmail(req,db);
-    if (req.method === "GET") return json({pushPublicKey:(await getVapid(db)).publicKey,emailEnabled:enabledEmail(env)});
+    if (req.method === "GET") return json({pushPublicKey:(await getVapid(db)).publicKey,emailEnabled:await enabledEmail(db,env)});
     if (req.method !== "POST") return json({error:"Method not allowed."},405);
     if (req.headers.get("Origin") !== url.origin || req.headers.get("Content-Type")?.split(";")[0].trim() !== "application/json") return json({error:"Invalid request."},403);
     if (Number(req.headers.get("Content-Length"))>6000) return json({error:"Request too large."},413);
@@ -245,14 +332,20 @@ export async function runStudyNotifications(env: StudyNotificationEnv): Promise<
   await db.prepare(`UPDATE study_notify_deliveries SET status='cancelled',updated_at=? WHERE status='pending'
     AND (NOT EXISTS(SELECT 1 FROM study_notify_subscribers s WHERE s.id=subscriber_id AND active=1)
     OR NOT EXISTS(SELECT 1 FROM bible_studies b WHERE b.slug=study_notify_deliveries.slug AND (b.published IS NOT NULL OR (b.scheduled IS NOT NULL AND b.scheduled_at<=?))))`).bind(now,now).run();
+  // Queue email separately: Apps Script pulls from the private bridge and
+  // reports actual MailApp acceptance. Push does not wait for Gmail.
+  await db.prepare(`INSERT OR IGNORE INTO study_notify_mail_jobs(id,subscriber_id,slug,status,created_at,updated_at)
+    SELECT lower(hex(randomblob(4)))||'-'||lower(hex(randomblob(2)))||'-'||lower(hex(randomblob(2)))||'-'||lower(hex(randomblob(2)))||'-'||lower(hex(randomblob(6))),s.id,d.slug,'queued',?,?
+    FROM study_notify_deliveries d JOIN study_notify_subscribers s ON s.id=d.subscriber_id AND s.kind='email' AND s.active=1
+    WHERE d.status='pending'`).bind(now,now).run();
+  await reconcileMail(db,now);
   // A crashed request in an ambiguous send state is never automatically replayed.
-  await db.prepare("UPDATE study_notify_deliveries SET status='unknown',updated_at=? WHERE status='sending' AND updated_at<?").bind(now,new Date(Date.now()-15*60000).toISOString()).run();
+  await db.prepare("UPDATE study_notify_deliveries SET status='unknown',updated_at=? WHERE status='sending' AND updated_at<? AND NOT EXISTS(SELECT 1 FROM study_notify_mail_jobs j WHERE j.slug=study_notify_deliveries.slug AND j.subscriber_id=study_notify_deliveries.subscriber_id)").bind(now,new Date(Date.now()-15*60000).toISOString()).run();
   const pending=await db.prepare(`SELECT s.*,p.slug,p.title,d.attempts FROM study_notify_deliveries d
     JOIN study_notify_subscribers s ON s.id=d.subscriber_id AND s.active=1 JOIN study_notify_publications p ON p.slug=d.slug
-    WHERE d.status='pending' AND d.next_attempt<=? ORDER BY d.next_attempt LIMIT 4`).bind(now).all<Delivery>();
+    WHERE d.status='pending' AND s.kind='push' AND d.next_attempt<=? ORDER BY d.next_attempt LIMIT 4`).bind(now).all<Delivery>();
   let vapid: VapidKeys|undefined;
   for (const row of pending.results) {
-    if (row.kind==="email" && !enabledEmail(env)) continue;
     const won=await db.prepare(`UPDATE study_notify_deliveries SET status='sending',attempts=attempts+1,updated_at=? 
       WHERE slug=? AND subscriber_id=? AND status='pending' AND EXISTS(SELECT 1 FROM study_notify_subscribers WHERE id=? AND active=1)
       AND EXISTS(SELECT 1 FROM bible_studies WHERE slug=? AND (published IS NOT NULL OR (scheduled IS NOT NULL AND scheduled_at<=?))) RETURNING attempts`)
@@ -260,22 +353,8 @@ export async function runStudyNotifications(env: StudyNotificationEnv): Promise<
     if (!won) continue;
     let status="unknown", next=now;
     try {
-      let response: Response;
-      const link=site+"/bible-studies/"+row.slug;
-      if (row.kind==="push") {
-        vapid??=await getVapid(db);
-        response=await sendWebPush(JSON.parse(row.data!),vapid,{body:row.title.slice(0,200),url:"/bible-studies/"+row.slug});
-      } else {
-        if (!await reserve(db,"email",250)) {
-          await db.prepare("UPDATE study_notify_deliveries SET status='pending',attempts=attempts-1,next_attempt=?,updated_at=? WHERE slug=? AND subscriber_id=?")
-            .bind(new Date(Date.parse(now.slice(0,10)+"T00:00:00.000Z")+86400000).toISOString(),now,row.slug,row.id).run();
-          continue;
-        }
-        const unsub=manage+"?action=unsubscribe&token="+row.unsubscribe_token;
-        const subject="New Bible Study: "+row.title.replace(/[\r\n]+/g," ").slice(0,150);
-        const body="A new Bible study is available from Solomon’s Porch.";
-        response=await sendEmail(env,row.address,subject,emailHtml(row.title,body,link,"Read the Bible study",`<p style="font-size:13px;color:#666">You subscribed to Bible Studies updates. <a href="${escape(unsub)}">Unsubscribe</a></p>`),row.title+"\n"+body+"\n"+link+"\n\nUnsubscribe: "+unsub);
-      }
+      vapid??=await getVapid(db);
+      const response=await sendWebPush(JSON.parse(row.data!),vapid,{body:row.title.slice(0,200),url:"/bible-studies/"+row.slug});
       if (response.ok) status="accepted";
       else if (row.kind==="push" && [404,410].includes(response.status)) {
         status="expired";
@@ -286,6 +365,7 @@ export async function runStudyNotifications(env: StudyNotificationEnv): Promise<
     await db.prepare("UPDATE study_notify_deliveries SET status=?,next_attempt=?,updated_at=? WHERE slug=? AND subscriber_id=?")
       .bind(status,next,nowIso(),row.slug,row.id).run();
   }
+  await db.prepare("DELETE FROM study_notify_mail_jobs WHERE status NOT IN ('queued','sending') AND updated_at<?").bind(new Date(Date.now()-7*86400000).toISOString()).run();
   await db.prepare("DELETE FROM study_notify_daily WHERE day<?").bind(new Date(Date.now()-7*86400000).toISOString().slice(0,10)).run();
   await db.prepare("DELETE FROM study_notify_subscribers WHERE kind='email' AND active=0 AND confirm_expires<?").bind(now).run();
 }
