@@ -260,31 +260,52 @@ the Bible Studies page to their Home Screen and open the installed web app befor
 enabling notifications. The service worker has no offline caching or fetch
 interceptor.
 
-### Optional email configuration (Brevo's free plan)
+### Optional email configuration (free dedicated Gmail account)
 
-1. Create a **free** Brevo account and authenticate the sending domain/address
-   according to Brevo's sender setup instructions. Do not enable paid upgrades.
-2. In the Cloudflare dashboard, open the existing `solomons-porch` Worker →
-   Settings → Variables and Secrets. Add `STUDY_BREVO_API_KEY` as a **secret** and
-   `STUDY_EMAIL_FROM` as the verified sender email address (text variable).
-   Alternatively use `npx wrangler secret put STUDY_BREVO_API_KEY` with the
-   deployment config; keep API keys out of GitHub files, logs, and chat.
-3. Confirm the dashboard at `/admin/study-notifications` shows email configured.
-   Subscribe a test address, confirm using the received email, then publish a
-   test study with notifications enabled. Check the dashboard and unsubscribe.
+The private Gmail bridge is a Google Apps Script running **as the dedicated
+church Gmail account**, not a publicly deployed web app. It polls the Worker
+every five minutes, sends using Google's send-only MailApp service, and reports
+acceptance. The website never receives the Gmail password, reads the inbox, or
+insert a residential address into these free, opt-in, noncommercial
+study notices. Check applicable email rules if the purpose of these messages
+changes.
 
-Email signups are disabled until both settings are provided. Readers must
-explicitly confirm their email before receiving non-promotional study
-announcements. Every announcement has an unsubscribe link. The Worker limits
-confirmation attempts to 40 emails/day and **all** study messages to 250/day (UTC),
-below Brevo's 300/day free limit; the provider's quota is shared with any other
-email uses on the same account. At the cap, announcements wait until the next
-day. Unconfirmed addresses expire after 48 hours; opted-out addresses are
-deleted. Browser push data remains in D1; the email provider necessarily
-processes recipient addresses. Email notifications never use the existing
-directory-feedback email routing binding.
+1. Sign into the dedicated church Gmail account
+   (`solomonsporchmessagechurch@gmail.com`) at [script.google.com](https://script.google.com/).
+2. Create a new Apps Script project. Copy [Code.gs](integrations/gmail-notifications/Code.gs)
+   into the editor, save it, and name it Solomon's Porch Bible Studies Mail.
+   If the address differs from the preferred default, set the Script Property
+   `STUDY_GMAIL_FROM` to the actual dedicated account before running setup.
+3. Run `prepareStudyMail` from the Apps Script function selector and authorize
+   the script. In Project Settings → Script Properties, copy the generated
+   `STUDY_GMAIL_BRIDGE_SECRET` privately; do not expose it in source, chat, or logs.
+4. In Cloudflare Dashboard → Workers & Pages → `solomons-porch` → Settings →
+   Variables and Secrets, add `STUDY_GMAIL_BRIDGE_SECRET` as a **secret** with
+   the identical value. The sender defaults to `solomonsporchmessagechurch@gmail.com`;
+   only add `STUDY_GMAIL_FROM` as a text variable if the sender ever changes.
+   Save/deploy these settings.
+5. Back in Apps Script, choose and run `installStudyMailTrigger`. The script
+   verifies the sender and secret, authorizes MailApp, and creates a five-minute
+   trigger. Do **not** deploy the script as a public web application.
+6. Open the protected `/admin/study-notifications` dashboard. It should show
+   Gmail connected, and the public signup form should become available.
+   Subscribe a test email, check the confirmation email, and unsubscribe after
+   testing. A first publication after confirmation triggers a study message.
+   Notifications can take up to ten minutes (five-minute site and Gmail timers).
 
-These are separate from the church's existing D1 tables: the Worker creates
-notification-only tables additively. Existing studies, directory, content,
-and account settings remain intact. No paid services are provisioned by the
-deployment.
+The email signup is disabled until a recently authenticated bridge heartbeat is
+received. Readers must explicitly confirm their address; every study message
+has an unsubscribe link. The Worker allows at most 20 new confirmation requests
+and 80 outbound message claims per UTC day; Apps Script also checks Google's
+actual remaining free MailApp quota (normally 100 recipients per day for a
+consumer Gmail account). Once exhausted, the next timer can pick up remaining
+queued messages when quota returns. No paid services are provisioned.
+
+The queue contains subscriber IDs and publication IDs only, not copies of
+subscriber addresses or HTML. The private bridge uses a high-entropy bearer
+secret. Each claim can be acknowledged only once; ambiguous deliveries are
+recorded as unknown rather than replayed. A queued reader who unsubscribes or
+a study which is unpublished is cancelled before it is claimed. Unconfirmed
+addresses expire after 48 hours; opted-out addresses are deleted. Google
+necessarily processes recipient addresses in order to send the emails. Browser
+push remains direct; the existing church directory mail routing is unchanged.

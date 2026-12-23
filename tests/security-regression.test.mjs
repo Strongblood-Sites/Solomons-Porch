@@ -78,6 +78,25 @@ test("request body size, shape, encoding, and media type are enforced", async ()
   assert.equal(isSameOriginJson(make("{}",{Origin:"https://another.example.test","Content-Type":"application/json"})),false);
   assert.equal(isSameOriginJson(make("{}",{Origin:base,"Content-Type":"application/json-invalid"})),false);
 });
+test("Gmail bridge rejects unauthenticated or malformed requests before reaching storage", async () => {
+  const db = new Proxy({}, {get(){throw Error("Unexpected storage access");}});
+  const secret = "synthetic-bridge-secret-".repeat(3);
+  const settings = { DB:db, STUDY_GMAIL_BRIDGE_SECRET:secret, STUDY_GMAIL_FROM:"church@gmail.com" };
+  const path="/api/study-notifications/gmail-bridge";
+  const headers={"Authorization":"Bearer "+secret,"Content-Type":"application/json"};
+  const ping=JSON.stringify({action:"ping",sender:"church@gmail.com"});
+  const send=(body,overrides={},current=settings)=>studyNotificationsRequest(req(path,{...headers,...overrides},"POST",body),current);
+  assert.equal((await send(ping,{Authorization:"Bearer incorrect"})).status,403);
+  assert.equal((await send(ping,{}, {DB:db})).status,403);
+  assert.equal((await send(JSON.stringify({action:"ping",sender:"other@gmail.com"}))).status,403);
+  assert.equal((await send(ping,{"Content-Type":"text/plain"})).status,400);
+  assert.equal((await send("[]")).status,400);
+  assert.equal((await send(JSON.stringify({action:"ping",sender:"church@gmail.com",padding:"é".repeat(1500)}))).status,413);
+  assert.equal((await send(ping,{"Content-Length":"9999"})).status,413);
+  assert.equal((await send(JSON.stringify({action:"ack",sender:"church@gmail.com",status:["accepted"]}))).status,400);
+  assert.equal((await send(JSON.stringify({action:"unrecognized",sender:"church@gmail.com"}))).status,400);
+  assert.equal((await studyNotificationsRequest(req(path,headers),settings)).status,405);
+});
 test("baseline response headers preserve route-specific policy and caching", async () => {
   const response=withSecurityHeaders(new Response("synthetic",{status:403,headers:{"Cache-Control":"no-store","Content-Security-Policy":"default-src 'none'","Referrer-Policy":"no-referrer"}}));
   assert.equal(response.status,403);
@@ -148,7 +167,7 @@ test("synthetic SQLite recovery preserves schema, visibility and subscription st
   const db=new DatabaseSync(":memory:");
   let restored;
   t.after(async()=>{restored?.close();db.close();await rm(folder,{recursive:true,force:true});});
-  for(const migration of ["0001_directory","0002_site_content","0003_directory_feedback","0004_bible_studies","0005_study_notifications"]){
+  for(const migration of ["0001_directory","0002_site_content","0003_directory_feedback","0004_bible_studies","0005_study_notifications","0006_gmail_notification_queue"]){
     const sql=await readFile(new URL("../database/migrations/"+migration+".sql",import.meta.url),"utf8");
     db.exec(migration==="0001_directory"?sql.slice(0,sql.indexOf("INSERT INTO directory_entries")):sql);
   }
@@ -159,12 +178,15 @@ test("synthetic SQLite recovery preserves schema, visibility and subscription st
     .run("example",document("Private draft"),document("Public study"),fixtureDate,fixtureDate);
   db.prepare("INSERT INTO study_notify_subscribers(id,kind,address,active,joined_at) VALUES(?,?,?,?,?)")
     .run("synthetic","email","reader@example.test",0,fixtureDate);
+  db.prepare("INSERT INTO study_notify_mail_jobs(id,subscriber_id,slug,status,created_at,updated_at) VALUES(?,?,NULL,?,?,?)")
+    .run("synthetic-job","synthetic","queued",fixtureDate,fixtureDate);
   db.prepare("VACUUM INTO ?").run(target);
   // Restore test opens only a newly created local file, never Wrangler/D1.
   restored=new DatabaseSync(target,{readOnly:true});
   assert.equal(restored.prepare("PRAGMA integrity_check").get().integrity_check,"ok");
   assert.equal(restored.prepare("SELECT count(*) AS n FROM directory_entries").get().n,1);
   assert.equal(restored.prepare("SELECT count(*) AS n FROM study_notify_subscribers WHERE active=1").get().n,0);
+  assert.equal(restored.prepare("SELECT status FROM study_notify_mail_jobs WHERE id='synthetic-job'").get().status,"queued");
   assert.equal(restored.prepare("SELECT count(*) AS n FROM sqlite_master WHERE type='trigger'").get().n,1);
   const { readPublicStudy }=await import("../worker/study-reader.ts");
   const session={prepare(sql){return{bind:(...args)=>({first:async()=>restored.prepare(sql).get(...args)??null})}}};

@@ -49,3 +49,10 @@ Use a working Chromium installation for the existing editor test. Never supply r
 production tokens or database IDs when running regression tests. Before merging,
 check CI results in GitHub and confirm the deployment workflow will only deploy an
 explicitly approved main revision. The separate security workflow does not deploy.
+
+## Dedicated Gmail delivery bridge
+
+- [ ] Confirm the Apps Script is owned only by the approved dedicated church account, has appropriate OAuth scopes, is not published as a public web app, and the scheduled trigger is installed only after approval.
+- [ ] Confirm the exact sender and bridge secret match privately, verify strong secret generation, rotate it if suspected exposed, and ensure the script's project editors and Worker secret permissions are restricted. Do not put the secret in code or logs.
+- [ ] Review the mail-queue migration, claim/ack atomicity, expiry, cancellation and record retention. Pause the trigger and suppress scheduled delivery during staging, backup/restore or rollback. Reconcile claims and unsubscribe state before enabling mail; never replay an ambiguous send automatically.
+- [ ] Rehearse the bridge with mocked mail only, no real accounts or recipient data. Any actual account integration test requires explicit approval.
