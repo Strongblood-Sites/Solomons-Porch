@@ -31,14 +31,6 @@ export default function Resources() {
       </section>
       <section className="resources-list">
         <div className="resource-grid">
-          <a className="resource-card" href="/bible-studies">
-            <span className="resource-icon"><BookOpenText /></span>
-            <div>
-              <h3>Bible Studies</h3>
-              <p>Read Bible studies published by Solomon’s Porch.</p>
-              <strong>Browse Bible Studies →</strong>
-            </div>
-          </a>
           <a
             className="resource-card"
             href="https://branham.org/en/williambranham"
@@ -91,6 +83,14 @@ export default function Resources() {
               <strong>
                 Open The Table <ExternalLink size={16} />
               </strong>
+            </div>
+          </a>
+          <a className="resource-card" href="/bible-studies">
+            <span className="resource-icon"><BookOpenText /></span>
+            <div>
+              <h3>Bible Studies</h3>
+              <p>Read Bible studies published by Solomon’s Porch.</p>
+              <strong>Browse Bible Studies →</strong>
             </div>
           </a>
           <a
