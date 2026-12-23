@@ -235,3 +235,56 @@ The timeout defaults can be overridden for a controlled canary with `SITES_INSTA
 - [vinext Documentation](https://github.com/cloudflare/vinext)
 - [Drizzle D1 Guide](https://orm.drizzle.team/docs/get-started/d1-new)
 
+
+## Bible Studies notifications (free-tier setup)
+
+The public archive and articles offer optional email and Web Push subscriptions.
+The protected editor has a first-publication notification checkbox and a
+[Notifications dashboard](/admin/study-notifications) (counts and delivery history).
+A five-minute Cloudflare Cron Trigger looks for newly visible studies, including
+due scheduled publications. It never sends for drafts, existing studies at
+installation, or ordinary revisions. Each study URL is announced at most once
+per confirmed subscriber/device. A provider acceptance is not proof of delivery
+to an inbox or that a notification was seen. Confirmed subscribers are eligible
+only for studies published after their confirmation. Pending work is cancelled
+if a reader unsubscribes or the study is unpublished.
+
+### Device notifications
+
+No external notification service, App Store account, API key or paid add-on is
+required. The Worker generates a stable VAPID signing key in private D1 storage
+and uses encrypted, browser-standard Web Push. Preserve the D1 database; a reset
+rotates the key and requires readers to resubscribe. Push services may expire
+subscriptions; the worker removes expired devices. iPhone/iPad readers must add
+the Bible Studies page to their Home Screen and open the installed web app before
+enabling notifications. The service worker has no offline caching or fetch
+interceptor.
+
+### Optional email configuration (Brevo's free plan)
+
+1. Create a **free** Brevo account and authenticate the sending domain/address
+   according to Brevo's sender setup instructions. Do not enable paid upgrades.
+2. In the Cloudflare dashboard, open the existing `solomons-porch` Worker →
+   Settings → Variables and Secrets. Add `STUDY_BREVO_API_KEY` as a **secret** and
+   `STUDY_EMAIL_FROM` as the verified sender email address (text variable).
+   Alternatively use `npx wrangler secret put STUDY_BREVO_API_KEY` with the
+   deployment config; keep API keys out of GitHub files, logs, and chat.
+3. Confirm the dashboard at `/admin/study-notifications` shows email configured.
+   Subscribe a test address, confirm using the received email, then publish a
+   test study with notifications enabled. Check the dashboard and unsubscribe.
+
+Email signups are disabled until both settings are provided. Readers must
+explicitly confirm their email before receiving non-promotional study
+announcements. Every announcement has an unsubscribe link. The Worker limits
+confirmation attempts to 40 emails/day and **all** study messages to 250/day (UTC),
+below Brevo's 300/day free limit; the provider's quota is shared with any other
+email uses on the same account. At the cap, announcements wait until the next
+day. Unconfirmed addresses expire after 48 hours; opted-out addresses are
+deleted. Browser push data remains in D1; the email provider necessarily
+processes recipient addresses. Email notifications never use the existing
+directory-feedback email routing binding.
+
+These are separate from the church's existing D1 tables: the Worker creates
+notification-only tables additively. Existing studies, directory, content,
+and account settings remain intact. No paid services are provisioned by the
+deployment.

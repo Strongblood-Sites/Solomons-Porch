@@ -59,6 +59,7 @@ function updateToolbar(){
 function updateControls(){
   for(const id of ["save","publish","schedule","delete","unpublish","cancelSchedule","new","previewButton","focus"])$(id).disabled=!loaded||busy;
   $("slug").disabled=busy||!!state.revision;
+  $("notifySubscribers").disabled=!loaded||busy||state.published;
   $("publicLink").hidden=!state.published;$("publicLink").href="/bible-studies/"+state.slug;
   $("unpublish").hidden=!state.published&&!state.scheduledAt;$("cancelSchedule").hidden=!state.scheduledAt;$("delete").hidden=!state.revision;
   $("mode").textContent=state.revision?(state.scheduledAt?"Scheduled study":state.published?"Published study":"Draft study"):"New Bible study";
@@ -86,6 +87,7 @@ function reset(study=null, preserveRecovery=false){
   for(const k of metadata)$(k).value=study?.[k]||"";
   $("slug").value=state.slug;
   $("address").textContent=state.slug;
+  $("notifySubscribers").checked=state.notifySubscribers!==false;
   $("scheduleTime").value="";if(state.scheduledAt){const d=new Date(state.scheduledAt);$("scheduleTime").value=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
   showPreview(false);resetting=false;updateWordCount();drawOutline();updateControls();drawList();updateToolbar();
   $("saveInfo").textContent=study?"Draft loaded from storage.":"Drafts autosave after a pause.";
@@ -130,7 +132,7 @@ async function save(action="save",auto=false){
   busy=true;clearTimeout(timer);updateControls();drawList();const version=changeVersion;
   status(auto?"Autosaving draft…":action==="publish"?"Publishing…":"Saving…");
   try{
-    const data=await request("POST",{action,slug:key,revision:state.revision,document:doc,scheduledAt});
+    const data=await request("POST",{action,slug:key,revision:state.revision,document:doc,scheduledAt,notifySubscribers:$("notifySubscribers").checked});
     if(action==="delete"){loadStudy();history.replaceState(null,"","/admin/bible-studies");status("Study deleted.")}
     else{
       state=data.study;$("slug").value=state.slug;slugManual=true;conflict=false;

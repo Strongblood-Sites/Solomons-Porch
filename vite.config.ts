@@ -18,6 +18,7 @@ const localBindingConfig = {
   main: "./worker/index.ts",
   compatibility_flags: ["nodejs_compat"],
   keep_vars: true,
+  triggers: { crons: ["*/5 * * * *"] },
   d1_databases: directoryDatabaseId
     ? [{ binding: "DB", database_name: "solomons-porch-db", database_id: directoryDatabaseId }]
     : d1

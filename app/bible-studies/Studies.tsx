@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import StudySubscriptions from "./StudySubscriptions";
 
 import type { PublicStudy as Study } from "../../worker/study-reader";
 function dateLabel(value: string | null) {
@@ -99,6 +100,7 @@ export default function Studies({ slug, initialStudies, initialStudy }: { slug?:
               Neither the editor's raw HTML nor arbitrary attributes are persisted. */}
           <div className="public-study-body" dangerouslySetInnerHTML={{ __html: study.html ?? "" }} />
         </article>}
+        {status === "ready" && <StudySubscriptions />}
       </section>
     </main>
   );

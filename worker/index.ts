@@ -10,12 +10,13 @@ import {
 import handler from "vinext/server/app-router-entry";
 import studyAdminScript from "./generated/bible-study-admin.js?raw";
 import { bibleStudiesRequest } from "./bible-studies";
+import { runStudyNotifications, studyNotificationsRequest, type StudyNotificationEnv } from "./study-notifications";
 import { directoryRequest } from "./directory-api";
 import { directoryFeedbackRequest, type FeedbackEnv } from "./directory-feedback";
 import { siteContentRequest, withPublishedSiteContent } from "./site-content";
 import { editorPages } from "../app/site-editor/content";
 
-interface Env extends FeedbackEnv {
+interface Env extends FeedbackEnv, StudyNotificationEnv {
   // Bindings are services connected by the hosting platform, not normal files.
   ASSETS: Fetcher;
   IMAGES: {
@@ -39,10 +40,15 @@ interface ExecutionContext {
 // const imageConfig: ImageConfig = { dangerouslyAllowSVG: true };
 
 const worker = {
+  async scheduled(_controller: unknown, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(runStudyNotifications(env));
+  },
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     // Route optimized-image requests through Cloudflare's image service; send
     // every other URL to the regular Vinext page/router handler.
     const url = new URL(request.url);
+    const notificationsResponse = await studyNotificationsRequest(request, env);
+    if (notificationsResponse) return notificationsResponse;
     const studiesResponse = await bibleStudiesRequest(request, env, studyAdminScript);
     if (studiesResponse) return studiesResponse;
 

@@ -12,6 +12,7 @@ on:
       - 'tests/bible-studies.test.mjs'
       - 'tests/study-editor.browser.mjs'
       - 'tests/study-reader.test.mjs'
+      - 'tests/study-notifications.test.mjs'
       - 'app/directory/DirectoryFeedback.tsx'
       - 'app/SiteHeader.tsx'
       - 'app/page.tsx'
@@ -53,7 +54,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: node --test tests/site-content.test.mjs tests/directory-feedback.test.mjs tests/bible-studies.test.mjs tests/study-reader.test.mjs
+      - run: node --test tests/site-content.test.mjs tests/directory-feedback.test.mjs tests/bible-studies.test.mjs tests/study-reader.test.mjs tests/study-notifications.test.mjs
       - run: npx playwright install --with-deps chromium
       - run: npm run test:editor
 
@@ -80,7 +81,7 @@ jobs:
           DIRECTORY_D1_DATABASE_ID: ${{ vars.DIRECTORY_D1_DATABASE_ID }}
 
       - name: Verify publishing and cache behavior
-        run: node --test tests/site-content.test.mjs tests/bible-studies.test.mjs tests/study-reader.test.mjs
+        run: node --test tests/site-content.test.mjs tests/bible-studies.test.mjs tests/study-reader.test.mjs tests/study-notifications.test.mjs
 
       - name: Install Chromium for editor regression tests
         run: npx playwright install --with-deps chromium
@@ -96,6 +97,7 @@ jobs:
             const config = JSON.parse(readFileSync(path, "utf8"));
             config.name = "solomons-porch";
             config.workers_dev = true;
+            config.triggers = { crons: ["*/5 * * * *"] };
             if (!config.d1_databases?.some((binding) => binding.binding === "DB")) {
               throw new Error("Set DIRECTORY_D1_DATABASE_ID before deploying.");
             }

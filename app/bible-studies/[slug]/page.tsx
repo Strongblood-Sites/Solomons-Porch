@@ -12,6 +12,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!study) return {title:"Bible Study | Solomon’s Porch",robots:{index:false,follow:true}};
   const canonical="https://solomonsporchchurch.com/bible-studies/"+study.slug;
   return {
+    manifest:"/study-notifications.webmanifest",
     title:study.title+" | Solomon’s Porch",
     description:study.description,
     alternates:{canonical},

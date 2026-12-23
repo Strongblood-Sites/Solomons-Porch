@@ -55,3 +55,15 @@ html[data-theme="dark"] .bible-studies-page{--study-red:#ec9b96;--study-blue:#a4
 .public-study-body mark,.public-study-body mark.study-highlight{background:#ffe7a2;color:#322715}
 
 .study-actions{display:flex;gap:10px;flex-wrap:wrap}
+
+.study-subscriptions { margin-top: 38px; border: 1px solid var(--study-line); background: var(--study-panel); padding: clamp(18px,3vw,30px); }
+.study-subscriptions h2 { margin: 0 0 8px; font-size: clamp(22px,3vw,28px); font-weight: 500; }
+.study-subscriptions > p { margin: 0 0 20px; color: var(--study-muted); }
+.study-subscription-options { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 24px; }
+.study-subscription-options label { display: block; font-weight: 600; margin-bottom: 7px; }
+.study-subscription-options small { color: var(--study-muted); display: block; margin-top: 6px; line-height: 1.5; }
+.study-subscription-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.study-subscription-form input { min-width: 130px; flex: 1; color: inherit; background: transparent; border: 1px solid var(--study-line); padding: 9px; border-radius: 3px; font: inherit; }
+.study-subscription-status { margin-top: 10px; font-size: 14px; }
+@media (max-width: 680px) { .study-subscription-options { grid-template-columns: 1fr; } }
+@media print { .study-subscriptions { display: none !important; } }

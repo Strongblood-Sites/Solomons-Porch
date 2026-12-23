@@ -11,7 +11,7 @@ const author = "Job Wohali";
 
 test("Bible Studies authorizes editing, protects draft and scheduled snapshots, and renders safe formatted articles", async (t) => {
   const worker = process.env.BIBLE_STUDY_TEST_SOURCE
-    ? { fetch: (await import("../worker/bible-studies.ts")).bibleStudiesRequest }
+    ? { fetch: async (request, env) => (await import("../worker/bible-studies.ts")).bibleStudiesRequest(request, env, "") }
     : (await import("../dist/server/index.js")).default;
   const pair = await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", hash: "SHA-256", modulusLength: 2048, publicExponent: new Uint8Array([1,0,1]) }, true, ["sign", "verify"]);
   const key = await crypto.subtle.exportKey("jwk", pair.publicKey);
@@ -67,7 +67,8 @@ test("Bible Studies authorizes editing, protects draft and scheduled snapshots, 
   assert.deepEqual((await (await send(pub)).json()).studies,[]);
   assert.equal((await save("save",0)).status,409);
   assert.equal((await save("publish",1,{...doc,body:[{tag:"script",children:[{text:"bad"}]}]})).status,400);
-  assert.equal((await save("publish",1)).status,200);
+  assert.equal((await save("publish",1,doc,{notifySubscribers:false})).status,200);
+  assert.equal(JSON.parse(sqlite.prepare("SELECT published FROM bible_studies WHERE slug=?").get(slug).published).notifySubscribers,false);
   const published=(await (await read()).json()).study;
   assert.equal(published.title,doc.title);assert.match(published.html,/<h2 id="heading-1">The beginning<\/h2>/);
   assert.match(published.html,/margin-inline-start:3em/);assert.match(published.html,/dir="rtl"/);
@@ -84,7 +85,8 @@ test("Bible Studies authorizes editing, protects draft and scheduled snapshots, 
   assert.equal((await (await read()).json()).study.title,doc.title);
   assert.deepEqual((await (await send(pub+"?q=Private%20changes")).json()).studies,[]);
   const later=new Date(Date.now()+3600000).toISOString();
-  assert.equal((await save("schedule",3,{...doc,title:"Scheduled revision"},{scheduledAt:later})).status,200);
+  assert.equal((await save("schedule",3,{...doc,title:"Scheduled revision"},{scheduledAt:later,notifySubscribers:true})).status,200);
+  assert.equal(JSON.parse(sqlite.prepare("SELECT scheduled FROM bible_studies WHERE slug=?").get(slug).scheduled).notifySubscribers,false);
   assert.equal((await (await read()).json()).study.title,doc.title);
   assert.deepEqual((await (await send(pub+"?q=Scheduled%20revision")).json()).studies,[]);
   assert.equal((await save("save",4,{...doc,title:"New draft"})).status,200);

@@ -16,6 +16,7 @@ function adminStudy(row: Row, now: string) {
   const doc = validateStudyDocument(JSON.parse(row.draft));
   const item = visible(row, now);
   return { slug: row.slug, revision: row.revision, ...doc, ...renderStudyDocument(doc),
+    notifySubscribers: row.scheduled && row.scheduled_at && row.scheduled_at > now ? JSON.parse(row.scheduled).notifySubscribers !== false : item.document ? JSON.parse(item.document).notifySubscribers !== false : true,
     published: !!item.document, publishedAt: item.date, scheduledAt: row.scheduled_at && row.scheduled_at > now ? row.scheduled_at : null, updatedAt: row.updated_at };
 }
 export async function bibleStudiesRequest(req: Request, env: Env, studyAdminScript = ""): Promise<Response | null> {
@@ -89,17 +90,22 @@ export async function bibleStudiesRequest(req: Request, env: Env, studyAdminScri
       if (["publish","schedule"].includes(String(action)) && !studyText(doc.body)) throw Error("Write some study content before publishing.");
     } catch (err) { return json({ error: err instanceof Error ? err.message : "Invalid study." }, 400); }
     const draft = JSON.stringify(doc);
+    // Notification preference travels with the immutable published/scheduled
+    // snapshot, never the draft. Revisions retain the first publication choice.
+    const withNotification = (previous: string | null) => JSON.stringify({
+      ...doc, notifySubscribers: previous ? JSON.parse(previous).notifySubscribers !== false : input.notifySubscribers !== false,
+    });
     // An elapsed schedule becomes the published snapshot before any further edit.
     const current = row ? visible(row, now) : { document: null, date: null };
     let published = current.document, publishedAt = current.date;
     let scheduled = row?.scheduled_at && row.scheduled_at > now ? row.scheduled : null;
     let scheduledAt = scheduled ? row!.scheduled_at : null;
     if (action === "publish") {
-      published = draft; publishedAt = publishedAt ?? now; scheduled = null; scheduledAt = null;
+      published = withNotification(published); publishedAt = publishedAt ?? now; scheduled = null; scheduledAt = null;
     }
     if (action === "schedule") {
       if (typeof input.scheduledAt !== "string" || !Number.isFinite(Date.parse(input.scheduledAt)) || Date.parse(input.scheduledAt) <= Date.parse(now)) return json({ error: "Choose a future publication date and time." }, 400);
-      scheduled = draft; scheduledAt = new Date(input.scheduledAt).toISOString();
+      scheduled = withNotification(published); scheduledAt = new Date(input.scheduledAt).toISOString();
     }
     if (action === "unpublish") { published = null; publishedAt = null; scheduled = null; scheduledAt = null; }
     if (action === "cancel-schedule") { scheduled = null; scheduledAt = null; }
